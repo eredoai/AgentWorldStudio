@@ -96,7 +96,10 @@ def _app_actions(app_id: str) -> dict[str, _Action]:
         arguments = create_model(
             name,
             __config__=ConfigDict(
-                strict=True, extra="forbid", allow_inf_nan=False, hide_input_in_errors=True
+                strict=True,
+                extra="forbid",
+                allow_inf_nan=False,
+                hide_input_in_errors=True,
             ),
             **fields,
         )
@@ -150,17 +153,24 @@ class AutomationBenchProvider:
         return _state_model(_selected_fields(app_ids)).model_json_schema()
 
     def create(
-        self, config: ResolvedProviderConfig, services: list[ServiceSpec], seed: JsonObject
+        self,
+        config: ResolvedProviderConfig,
+        services: list[ServiceSpec],
+        seed: JsonObject,
     ) -> ProviderSession:
         if config.provider != self.id:
             raise ValueError(f"Expected config for {self.id}, got {config.provider!r}")
         if config.version != self.version:
-            raise ValueError(f"Expected {self.id} revision {self.version}, got {config.version!r}")
+            raise ValueError(
+                f"Expected {self.id} revision {self.version}, got {config.version!r}"
+            )
         if config.config:
             raise ValueError("AutomationBench config must be empty")
         for service in services:
             if service.provider != self.id:
-                raise ValueError(f"Service {service.id!r} must use the {self.id} provider")
+                raise ValueError(
+                    f"Service {service.id!r} must use the {self.id} provider"
+                )
 
         selected = _selected_fields([service.app for service in services])
         if not isinstance(seed, dict):
@@ -171,7 +181,9 @@ class AutomationBenchProvider:
                 f"AutomationBench seed contains unselected sections: {sorted(unexpected)}"
             )
 
-        baseline = _state_model(selected).model_validate_json(json.dumps(seed, allow_nan=False))
+        baseline = _state_model(selected).model_validate_json(
+            json.dumps(seed, allow_nan=False)
+        )
         actions = {
             name: action
             for app_id in sorted(selected - {"meta"})
@@ -195,7 +207,9 @@ def _state_model(selected: frozenset[str]) -> type[BaseModel]:
         for name, field in WorldState.model_fields.items()
         if name in selected
     }
-    return create_model("AutomationBenchSeed", __config__=WorldState.model_config, **fields)
+    return create_model(
+        "AutomationBenchSeed", __config__=WorldState.model_config, **fields
+    )
 
 
 class _AutomationBenchSession:
@@ -208,7 +222,9 @@ class _AutomationBenchSession:
     def tools(self) -> list[AppToolSpec]:
         with self._lock:
             self._require_world()
-            return [action.spec.model_copy(deep=True) for action in self._actions.values()]
+            return [
+                action.spec.model_copy(deep=True) for action in self._actions.values()
+            ]
 
     def execute(self, tool: str, args: JsonObject) -> ToolResult:
         with self._lock:
@@ -216,26 +232,42 @@ class _AutomationBenchSession:
             action = self._actions.get(tool)
             if action is None:
                 return ToolFailure(
-                    error=ToolError(code="unknown_tool", message=f"Unknown tool {tool!r}")
+                    error=ToolError(
+                        code="unknown_tool", message=f"Unknown tool {tool!r}"
+                    )
                 )
 
             try:
-                arguments = action.arguments.model_validate_json(json.dumps(args, allow_nan=False))
+                arguments = action.arguments.model_validate_json(
+                    json.dumps(args, allow_nan=False)
+                )
             except (TypeError, ValueError) as error:
-                return ToolFailure(error=ToolError(code="invalid_arguments", message=str(error)))
+                return ToolFailure(
+                    error=ToolError(code="invalid_arguments", message=str(error))
+                )
 
             # Upstream labels gmail_star_messages as read_bulk even though it modifies messages.
             working = world.model_copy(deep=True)
             try:
-                raw = action.call(world=working, **arguments.model_dump(exclude_unset=True))
+                raw = action.call(
+                    world=working, **arguments.model_dump(exclude_unset=True)
+                )
             except ValueError as error:
-                return ToolFailure(error=ToolError(code="native_error", message=str(error)))
+                return ToolFailure(
+                    error=ToolError(code="native_error", message=str(error))
+                )
 
             result: JsonObject = json.loads(raw)
             error = result.get("error")
             if result.pop("success", True) is not True or error is not None:
-                message = error or result.get("message") or f"AutomationBench reported {tool!r} failed"
-                return ToolFailure(error=ToolError(code="native_error", message=str(message)))
+                message = (
+                    error
+                    or result.get("message")
+                    or f"AutomationBench reported {tool!r} failed"
+                )
+                return ToolFailure(
+                    error=ToolError(code="native_error", message=str(message))
+                )
             successful = ToolSuccess(payload=result)
             self._world = working
             return successful

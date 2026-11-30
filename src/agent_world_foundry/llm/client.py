@@ -44,7 +44,9 @@ class OpenAICompatibleGenerator:
     ) -> ResponseT:
         api_key = os.environ.get(settings.api_key_env)
         if not api_key or not api_key.strip():
-            raise GenerationError(f"Set {settings.api_key_env} before requesting model generation")
+            raise GenerationError(
+                f"Set {settings.api_key_env} before requesting model generation"
+            )
 
         messages = [
             {"role": "system", "content": system_prompt},
@@ -54,9 +56,13 @@ class OpenAICompatibleGenerator:
         while True:
             content = await self._complete(settings, api_key, messages)
             try:
-                return response_model.model_validate_json(content, context=validation_context)
+                return response_model.model_validate_json(
+                    content, context=validation_context
+                )
             except ValidationError as error:
-                issues = error.errors(include_input=False, include_context=False, include_url=False)
+                issues = error.errors(
+                    include_input=False, include_context=False, include_url=False
+                )
                 repair_details = "\n".join(
                     f"{'.'.join(map(str, item['loc'])) or 'response'}: {item['msg']}"
                     for item in issues
@@ -109,7 +115,9 @@ class OpenAICompatibleGenerator:
         try:
             message = response.json()["choices"][0]["message"]
         except (ValueError, TypeError, KeyError, IndexError):
-            raise GenerationError("Model endpoint returned an invalid chat completion") from None
+            raise GenerationError(
+                "Model endpoint returned an invalid chat completion"
+            ) from None
         if isinstance(message, dict):
             if message.get("refusal"):
                 raise GenerationError("Model refused the generation request")

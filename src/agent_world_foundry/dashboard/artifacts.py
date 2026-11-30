@@ -19,7 +19,10 @@ def artifact_section(path: Path) -> str:
     """Classify the documented artifact paths without interpreting future schemas."""
     if "seed_data" in path.parts:
         return "Environment data"
-    if path.name in {"verifier.json", "reference_solution.json"} or "negative_tests" in path.parts:
+    if (
+        path.name in {"verifier.json", "reference_solution.json"}
+        or "negative_tests" in path.parts
+    ):
         return "Verifiers"
     if "evaluations" in path.parts:
         return "Evaluations"
@@ -34,9 +37,15 @@ def list_artifacts(root: Path) -> list[Artifact]:
     if not root.is_dir():
         return []
     return [
-        Artifact(path, path.relative_to(root).as_posix(), artifact_section(path), path.stat().st_size)
+        Artifact(
+            path,
+            path.relative_to(root).as_posix(),
+            artifact_section(path),
+            path.stat().st_size,
+        )
         for path in sorted(root.rglob("*"))
-        if path.is_file() and path.resolve().is_relative_to(root)
+        if path.is_file()
+        and path.resolve().is_relative_to(root)
         and not any(part.startswith(".") for part in path.relative_to(root).parts)
     ]
 
@@ -46,7 +55,11 @@ def read_json(path: Path) -> JsonValue:
 
 
 def read_jsonl_page(
-    path: Path, *, query: str = "", page: int = 0, page_size: int = 50,
+    path: Path,
+    *,
+    query: str = "",
+    page: int = 0,
+    page_size: int = 50,
 ) -> tuple[list[JsonValue], int]:
     """Scan JSONL without retaining the whole dataset. Report corrupt lines explicitly."""
     rows: list[JsonValue] = []
@@ -59,7 +72,9 @@ def read_jsonl_page(
             try:
                 value = json.loads(line)
             except json.JSONDecodeError as error:
-                raise ValueError(f"{path.name}, line {line_number}: {error.msg}") from error
+                raise ValueError(
+                    f"{path.name}, line {line_number}: {error.msg}"
+                ) from error
             if query.casefold() not in json.dumps(value, ensure_ascii=False).casefold():
                 continue
             if start <= total < start + page_size:

@@ -21,7 +21,12 @@ from ..models import (
 from .domain_store import record_from_row
 
 _SQLITE_INTEGER = Annotated[int, Field(ge=-(2**63), le=2**63 - 1)]
-_FIELD_TYPES = {"string": str, "integer": _SQLITE_INTEGER, "number": float, "boolean": bool}
+_FIELD_TYPES = {
+    "string": str,
+    "integer": _SQLITE_INTEGER,
+    "number": float,
+    "boolean": bool,
+}
 _ID_FIELD = ScalarField(type="string", required=True)
 _DEFAULT_SEARCH_LIMIT = 25
 _MAX_SEARCH_LIMIT = 100
@@ -41,7 +46,9 @@ def parse_domain_tool_definitions(source: bytes) -> list[DomainToolDefinition]:
     return definitions
 
 
-def validate_tool_definitions(domain: DomainModel, definitions: list[DomainToolDefinition]) -> None:
+def validate_tool_definitions(
+    domain: DomainModel, definitions: list[DomainToolDefinition]
+) -> None:
     seen: set[str] = set()
     for definition in definitions:
         name = definition.id
@@ -50,7 +57,9 @@ def validate_tool_definitions(domain: DomainModel, definitions: list[DomainToolD
         seen.add(name)
         entity = domain.entities.get(definition.entity)
         if entity is None:
-            raise ValueError(f"Tool {name!r} refers to unknown entity {definition.entity!r}")
+            raise ValueError(
+                f"Tool {name!r} refers to unknown entity {definition.entity!r}"
+            )
         if not definition.read_fields:
             raise ValueError(f"Tool {name!r} must select at least one read field")
         if definition.filter_fields and definition.operation != "search":
@@ -62,12 +71,18 @@ def validate_tool_definitions(domain: DomainModel, definitions: list[DomainToolD
                 domain.writable_fields.get(definition.entity, ())
             )
             if unauthorized:
-                raise ValueError(f"Tool {name!r} has unauthorized write fields {sorted(unauthorized)}")
+                raise ValueError(
+                    f"Tool {name!r} has unauthorized write fields {sorted(unauthorized)}"
+                )
         elif definition.write_fields:
             raise ValueError(f"Tool {name!r}: only update accepts write_fields")
-        unknown = set(definition.read_fields + definition.filter_fields).difference(entity.fields, {"id"})
+        unknown = set(definition.read_fields + definition.filter_fields).difference(
+            entity.fields, {"id"}
+        )
         if unknown:
-            raise ValueError(f"Tool {name!r} refers to unknown fields {sorted(unknown)}")
+            raise ValueError(
+                f"Tool {name!r} refers to unknown fields {sorted(unknown)}"
+            )
 
 
 def _field_type(field: DomainField) -> object:
@@ -82,7 +97,9 @@ def _field_type(field: DomainField) -> object:
 
 def _object_type(name: str, fields: dict[str, object], *, total: bool = True) -> type:
     schema = TypedDict(name, fields, total=total)
-    return with_config(extra="forbid", strict=True, allow_inf_nan=False, hide_input_in_errors=True)(schema)
+    return with_config(
+        extra="forbid", strict=True, allow_inf_nan=False, hide_input_in_errors=True
+    )(schema)
 
 
 @dataclass(frozen=True)
@@ -98,7 +115,10 @@ class _RegisteredTool:
 
 
 def _register(
-    domain: DomainModel, definition: DomainToolDefinition, *, paginate_search: bool,
+    domain: DomainModel,
+    definition: DomainToolDefinition,
+    *,
+    paginate_search: bool,
 ) -> _RegisteredTool:
     fields = {"id": _ID_FIELD, **domain.entities[definition.entity].fields}
     row_type = _object_type(
@@ -111,7 +131,9 @@ def _register(
         result_fields: dict[str, object] = {"records": list[row_type]}
         description = f"Search {definition.entity} by equality filters."
         if paginate_search:
-            args["limit"] = NotRequired[Annotated[int, Field(ge=1, le=_MAX_SEARCH_LIMIT)]]
+            args["limit"] = NotRequired[
+                Annotated[int, Field(ge=1, le=_MAX_SEARCH_LIMIT)]
+            ]
             args["after_id"] = NotRequired[str]
             result_fields["next_after_id"] = str | None
             description += (
@@ -123,9 +145,13 @@ def _register(
         result_type = row_type
         description = f"Get a record from {definition.entity} by ID."
         if definition.operation == "update":
-            changes = {name: _field_type(fields[name]) for name in definition.write_fields}
+            changes = {
+                name: _field_type(fields[name]) for name in definition.write_fields
+            }
             args["changes"] = _object_type("Changes", changes)
-            description = f"Update {', '.join(changes)} on a record in {definition.entity} by ID."
+            description = (
+                f"Update {', '.join(changes)} on a record in {definition.entity} by ID."
+            )
 
     arguments: TypeAdapter[JsonObject] = TypeAdapter(_object_type("Arguments", args))
     spec = DomainToolSpec(
@@ -137,8 +163,12 @@ def _register(
         returns=TypeAdapter(result_type).json_schema(),
     )
     return _RegisteredTool(
-        spec, definition, arguments,
-        frozenset(name for name in definition.read_fields if fields[name].type == "boolean"),
+        spec,
+        definition,
+        arguments,
+        frozenset(
+            name for name in definition.read_fields if fields[name].type == "boolean"
+        ),
         paginate_search,
     )
 
@@ -147,25 +177,41 @@ class DomainToolRegistry:
     """Reuse approved tool definitions and schemas across SQLite sessions."""
 
     def __init__(
-        self, domain: DomainModel, definitions: list[DomainToolDefinition], *, paginate_search: bool = True,
+        self,
+        domain: DomainModel,
+        definitions: list[DomainToolDefinition],
+        *,
+        paginate_search: bool = True,
     ) -> None:
         validate_tool_definitions(domain, definitions)
         self._tools = {
-            definition.id: _register(domain, definition.model_copy(deep=True), paginate_search=paginate_search)
+            definition.id: _register(
+                domain,
+                definition.model_copy(deep=True),
+                paginate_search=paginate_search,
+            )
             for definition in definitions
         }
 
     def tools(self) -> list[DomainToolSpec]:
         return [tool.spec.model_copy(deep=True) for tool in self._tools.values()]
 
-    def execute(self, db: sqlite3.Connection, tool_id: str, args: JsonObject) -> ToolResult:
+    def execute(
+        self, db: sqlite3.Connection, tool_id: str, args: JsonObject
+    ) -> ToolResult:
         tool = self._tools.get(tool_id)
         if tool is None:
-            return ToolFailure(error=ToolError(code="unknown_tool", message=f"Unknown tool {tool_id!r}"))
+            return ToolFailure(
+                error=ToolError(
+                    code="unknown_tool", message=f"Unknown tool {tool_id!r}"
+                )
+            )
         try:
             arguments = tool.arguments.validate_python(args)
         except ValidationError as error:
-            return ToolFailure(error=ToolError(code="invalid_arguments", message=str(error)))
+            return ToolFailure(
+                error=ToolError(code="invalid_arguments", message=str(error))
+            )
 
         definition = tool.definition
         table = f'"{definition.entity}"'
@@ -180,8 +226,12 @@ class DomainToolRegistry:
                 values.append(arguments["after_id"])
             where = " WHERE " + " AND ".join(conditions) if conditions else ""
             if not tool.paginate_search:
-                rows = db.execute(f'SELECT {columns} FROM {table}{where} ORDER BY "id"', values)
-                return ToolSuccess(payload={"records": [tool.record(row) for row in rows]})
+                rows = db.execute(
+                    f'SELECT {columns} FROM {table}{where} ORDER BY "id"', values
+                )
+                return ToolSuccess(
+                    payload={"records": [tool.record(row) for row in rows]}
+                )
             limit = arguments.get("limit", _DEFAULT_SEARCH_LIMIT)
             assert isinstance(limit, int)
             rows = db.execute(
@@ -189,10 +239,12 @@ class DomainToolRegistry:
                 [*values, limit + 1],
             ).fetchall()
             page = rows[:limit]
-            return ToolSuccess(payload={
-                "records": [tool.record(row[1:]) for row in page],
-                "next_after_id": page[-1][0] if len(rows) > limit else None,
-            })
+            return ToolSuccess(
+                payload={
+                    "records": [tool.record(row[1:]) for row in page],
+                    "next_after_id": page[-1][0] if len(rows) > limit else None,
+                }
+            )
 
         record_id = arguments["id"]
         if definition.operation == "update":
@@ -205,7 +257,14 @@ class DomainToolRegistry:
                     (*changes.values(), record_id),
                 ).fetchone()
         else:
-            row = db.execute(f'SELECT {columns} FROM {table} WHERE "id" = ?', (record_id,)).fetchone()
+            row = db.execute(
+                f'SELECT {columns} FROM {table} WHERE "id" = ?', (record_id,)
+            ).fetchone()
         if row is None:
-            return ToolFailure(error=ToolError(code="not_found", message=f"No record in {definition.entity} with that ID"))
+            return ToolFailure(
+                error=ToolError(
+                    code="not_found",
+                    message=f"No record in {definition.entity} with that ID",
+                )
+            )
         return ToolSuccess(payload=tool.record(row))

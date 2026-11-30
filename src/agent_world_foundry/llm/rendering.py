@@ -33,6 +33,8 @@ def render_prompt(
 
     return Prompt(
         system=system_source.decode("utf-8"),
-        user=template.render(context=context, schema=response_model.model_json_schema()),
+        user=template.render(
+            context=context, schema=response_model.model_json_schema()
+        ),
         revision=sha256(system_source + b"\0" + template_source).hexdigest(),
     )

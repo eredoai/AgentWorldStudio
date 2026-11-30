@@ -8,8 +8,12 @@ from agent_world_foundry.models import DomainModel
 from agent_world_foundry.runtime.domain_store import create_domain_store
 
 
-def test_fixture_tables_enforce_references_and_unique_ids(atlas_world_dir: Path) -> None:
-    domain = DomainModel.model_validate_json((atlas_world_dir / "domain_model.json").read_bytes())
+def test_fixture_tables_enforce_references_and_unique_ids(
+    atlas_world_dir: Path,
+) -> None:
+    domain = DomainModel.model_validate_json(
+        (atlas_world_dir / "domain_model.json").read_bytes()
+    )
 
     with closing(create_domain_store(domain)) as db:
         db.execute("INSERT INTO customers (id, name) VALUES (?, ?)", ("C17", "Sam Lee"))
@@ -25,19 +29,31 @@ def test_fixture_tables_enforce_references_and_unique_ids(atlas_world_dir: Path)
         with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
             db.execute(insert_order, ("O82", "C17", "unlisted"))
 
-        assert db.execute("SELECT id, customer_id, status, note FROM orders").fetchall() == [
-            ("O81", "C17", "paid", None)
-        ]
+        assert db.execute(
+            "SELECT id, customer_id, status, note FROM orders"
+        ).fetchall() == [("O81", "C17", "paid", None)]
 
 
 def test_sqlite_types_and_enum_text_are_preserved() -> None:
     enum_value = "supplier's choice\0✓"
-    domain = DomainModel.model_validate({"entities": {"group": {"fields": {
-        "select": {"type": "enum", "required": False, "values": [enum_value]},
-        "active": {"type": "boolean", "required": True},
-        "amount": {"type": "number", "required": True},
-        "quantity": {"type": "integer", "required": True},
-    }}}})
+    domain = DomainModel.model_validate(
+        {
+            "entities": {
+                "group": {
+                    "fields": {
+                        "select": {
+                            "type": "enum",
+                            "required": False,
+                            "values": [enum_value],
+                        },
+                        "active": {"type": "boolean", "required": True},
+                        "amount": {"type": "number", "required": True},
+                        "quantity": {"type": "integer", "required": True},
+                    }
+                }
+            }
+        }
+    )
 
     with closing(create_domain_store(domain)) as db:
         insert = 'INSERT INTO "group" (id, "select", active, amount, quantity) VALUES (?, ?, ?, ?, ?)'
@@ -46,6 +62,6 @@ def test_sqlite_types_and_enum_text_are_preserved() -> None:
             db.execute(insert, ("B", None, 2, 2.5, 3))
         with pytest.raises(sqlite3.IntegrityError, match="INTEGER"):
             db.execute(insert, ("B", None, False, 2.5, 3.5))
-        assert db.execute('SELECT "select", active, amount, quantity FROM "group"').fetchall() == [
-            (enum_value, 1, 2.5, 3)
-        ]
+        assert db.execute(
+            'SELECT "select", active, amount, quantity FROM "group"'
+        ).fetchall() == [(enum_value, 1, 2.5, 3)]

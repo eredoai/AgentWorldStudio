@@ -6,7 +6,11 @@ import pytest
 
 from agent_world_foundry.app_providers import get_provider, list_providers
 from agent_world_foundry.app_providers.contracts import (
-    AppProvider, ProviderSession, ProviderSessionClosed, ToolFailure, ToolSuccess,
+    AppProvider,
+    ProviderSession,
+    ProviderSessionClosed,
+    ToolFailure,
+    ToolSuccess,
 )
 from agent_world_foundry.models import JsonObject, ResolvedProviderConfig, ServiceSpec
 
@@ -20,7 +24,12 @@ DELIVERY_SUBJECT = "Delivery window confirmed"
 DELIVERY_MESSAGE = "Shipment ATL-17 delivery confirmed."
 
 
-@pytest.fixture(params=["automationbench", pytest.param("env0", marks=pytest.mark.subprocess_provider)])
+@pytest.fixture(
+    params=[
+        "automationbench",
+        pytest.param("env0", marks=pytest.mark.subprocess_provider),
+    ]
+)
 def provider(request: pytest.FixtureRequest) -> AppProvider:
     provider_id = request.param
     if not any(info.id == provider_id and info.available for info in list_providers()):
@@ -38,19 +47,29 @@ def _call(session: ProviderSession, tool: str, args: JsonObject) -> JsonObject:
 def _subject(email: JsonObject) -> str:
     if "message" in email:
         return email["message"]["subject"]
-    return next(header["value"] for header in email["payload"]["headers"] if header["name"] == "Subject")
+    return next(
+        header["value"]
+        for header in email["payload"]["headers"]
+        if header["name"] == "Subject"
+    )
 
 
 def test_gmail_and_slack_behavior_is_portable(provider: AppProvider) -> None:
     discovered = {app.app_id: app for app in provider.list_apps()}
     services = [
-        ServiceSpec(id=app, category=category, provider=provider.id, app=app, purpose=category)
+        ServiceSpec(
+            id=app, category=category, provider=provider.id, app=app, purpose=category
+        )
         for app, category in APPS.items()
     ]
     for service in services:
         app = discovered[service.app]
         assert app.capabilities.custom_seeding and app.capabilities.tool_execution
-        assert app.capabilities.state_inspection and app.capabilities.reset and app.capabilities.session_isolation
+        assert (
+            app.capabilities.state_inspection
+            and app.capabilities.reset
+            and app.capabilities.session_isolation
+        )
 
     config = ResolvedProviderConfig(provider=provider.id, version=provider.version)
     fixture = json.loads((FIXTURES / f"{provider.id}_seed.json").read_text())
@@ -69,19 +88,41 @@ def test_gmail_and_slack_behavior_is_portable(provider: AppProvider) -> None:
         assert len(history["messages"]) == 1
         assert _subject(email) in history["messages"][0]["text"]
 
-        sent = _call(first, "gmail_send_email", {
-            "to": "maya@example.test", "subject": DELIVERY_SUBJECT, "body": "Shipment arrives at noon.",
-        })
+        sent = _call(
+            first,
+            "gmail_send_email",
+            {
+                "to": "maya@example.test",
+                "subject": DELIVERY_SUBJECT,
+                "body": "Shipment arrives at noon.",
+            },
+        )
         message_id = (sent["message"] if "message" in sent else sent)["id"]
-        posted = _call(first, "slack_send_channel_message", {"channel": CHANNEL_ID, "text": DELIVERY_MESSAGE})
-        assert _subject(_call(first, "gmail_get_email_by_id", {"message_id": message_id})) == DELIVERY_SUBJECT
+        posted = _call(
+            first,
+            "slack_send_channel_message",
+            {"channel": CHANNEL_ID, "text": DELIVERY_MESSAGE},
+        )
+        assert (
+            _subject(_call(first, "gmail_get_email_by_id", {"message_id": message_id}))
+            == DELIVERY_SUBJECT
+        )
         history = _call(first, "slack_list_channel_messages", {"channel": CHANNEL_ID})
         assert len(history["messages"]) == 2
-        assert any(item["ts"] == posted["ts"] and item["text"] == DELIVERY_MESSAGE for item in history["messages"])
+        assert any(
+            item["ts"] == posted["ts"] and item["text"] == DELIVERY_MESSAGE
+            for item in history["messages"]
+        )
 
         mutated = first.state()
-        assert mutated["gmail"] != baseline["gmail"] and mutated["slack"] != baseline["slack"]
-        assert isinstance(second.execute("gmail_get_email_by_id", {"message_id": message_id}), ToolFailure)
+        assert (
+            mutated["gmail"] != baseline["gmail"]
+            and mutated["slack"] != baseline["slack"]
+        )
+        assert isinstance(
+            second.execute("gmail_get_email_by_id", {"message_id": message_id}),
+            ToolFailure,
+        )
         assert second.state() == baseline
         first.reset()
         assert first.state() == baseline
@@ -94,7 +135,13 @@ def test_gmail_and_slack_behavior_is_portable(provider: AppProvider) -> None:
 
 def test_provider_only_exposes_selected_apps(provider: AppProvider) -> None:
     config = ResolvedProviderConfig(provider=provider.id, version=provider.version)
-    gmail = ServiceSpec(id="email", category="email", provider=provider.id, app="gmail", purpose="Dispatch email")
+    gmail = ServiceSpec(
+        id="email",
+        category="email",
+        provider=provider.id,
+        app="gmail",
+        purpose="Dispatch email",
+    )
     with pytest.raises(ValueError, match="slack"):
         provider.create(config, [gmail], {"slack": {}})
 
@@ -104,4 +151,7 @@ def test_provider_only_exposes_selected_apps(provider: AppProvider) -> None:
         assert result.get("messages", []) == []
         assert "slack" not in session.state()
         unselected = session.execute("slack_list_channels", {})
-        assert isinstance(unselected, ToolFailure) and unselected.error.code == "unknown_tool"
+        assert (
+            isinstance(unselected, ToolFailure)
+            and unselected.error.code == "unknown_tool"
+        )

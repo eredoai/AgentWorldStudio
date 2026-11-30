@@ -33,7 +33,9 @@ def test_world_fixture_matches_artifact_contracts(atlas_world_dir: Path) -> None
     tools = load_domain_tool_definitions(atlas_world_dir / "domain_tools.jsonl")
     assert [tool.id for tool in tools] == ["orders.get", "orders.update_note"]
 
-    manifest = WorldManifest.model_validate_json((atlas_world_dir / "manifest.json").read_bytes())
+    manifest = WorldManifest.model_validate_json(
+        (atlas_world_dir / "manifest.json").read_bytes()
+    )
     assert manifest.artifact_hashes == {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()
         for path in atlas_world_dir.iterdir()
@@ -50,7 +52,9 @@ def test_manifest_rejects_future_version(atlas_world_dir: Path) -> None:
 
 def test_manifest_rejects_path_outside_bundle(atlas_world_dir: Path) -> None:
     manifest = json.loads((atlas_world_dir / "manifest.json").read_bytes())
-    manifest["artifact_hashes"]["../company.json"] = manifest["artifact_hashes"]["company.json"]
+    manifest["artifact_hashes"]["../company.json"] = manifest["artifact_hashes"][
+        "company.json"
+    ]
     with pytest.raises(ValidationError, match="bundle-relative artifact path"):
         WorldManifest.model_validate_json(json.dumps(manifest))
 

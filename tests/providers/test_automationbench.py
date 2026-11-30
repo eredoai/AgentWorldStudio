@@ -17,7 +17,10 @@ from agent_world_foundry.models import JsonObject, ResolvedProviderConfig, Servi
 
 pytestmark = pytest.mark.provider
 if find_spec("automationbench") is None:
-    pytest.skip("Install the automationbench extra to run the provider tests", allow_module_level=True)
+    pytest.skip(
+        "Install the automationbench extra to run the provider tests",
+        allow_module_level=True,
+    )
 
 APP_CATEGORIES = {"gmail": "email", "slack": "team_messaging", "hubspot": "crm"}
 GMAIL_ID = "aa00000000000001"
@@ -39,7 +42,13 @@ def config(provider: AppProvider) -> ResolvedProviderConfig:
 @pytest.fixture
 def services(provider: AppProvider) -> list[ServiceSpec]:
     return [
-        ServiceSpec(id=app_id, category=category, provider=provider.id, app=app_id, purpose=category)
+        ServiceSpec(
+            id=app_id,
+            category=category,
+            provider=provider.id,
+            app=app_id,
+            purpose=category,
+        )
         for app_id, category in APP_CATEGORIES.items()
     ]
 
@@ -64,8 +73,12 @@ def test_discovers_apps_and_native_contracts(provider: AppProvider) -> None:
         assert app.tools and all(tool.app_id == app_id for tool in app.tools)
 
     assert "chatgpt_send_prompt" not in {tool.name for tool in apps["chatgpt"].tools}
-    assert "linkedin_ads_create_audience" in {tool.name for tool in apps["linkedin_ads"].tools}
-    gmail_read = next(tool for tool in apps["gmail"].tools if tool.name == "gmail_get_email_by_id")
+    assert "linkedin_ads_create_audience" in {
+        tool.name for tool in apps["linkedin_ads"].tools
+    }
+    gmail_read = next(
+        tool for tool in apps["gmail"].tools if tool.name == "gmail_get_email_by_id"
+    )
     assert gmail_read.parameters["required"] == ["message_id"]
     assert "format" in gmail_read.parameters["properties"]
     assert "world" not in gmail_read.parameters["properties"]
@@ -78,10 +91,17 @@ def test_discovered_drive_search_uses_selected_sheets_state(
     provider: AppProvider, config: ResolvedProviderConfig
 ) -> None:
     drive = ServiceSpec(
-        id="files", category="files", provider=provider.id, app="google_drive", purpose="Find files"
+        id="files",
+        category="files",
+        provider=provider.id,
+        app="google_drive",
+        purpose="Find files",
     )
     sheets = ServiceSpec(
-        id="reports", category="spreadsheets", provider=provider.id, app="google_sheets",
+        id="reports",
+        category="spreadsheets",
+        provider=provider.id,
+        app="google_sheets",
         purpose="Track shipments",
     )
     search = "google_drive_find_multiple_files"
@@ -112,9 +132,15 @@ def test_seeded_sessions_support_reads_writes_isolation_and_reset(
     ):
         baseline = first.state()
         assert second.state() == baseline
-        email = _call(first, "gmail_get_email_by_id", {"message_id": GMAIL_ID})["message"]
-        history = _call(first, "slack_list_channel_messages", {"channel": SLACK_CHANNEL})
-        contact = _call(first, "hubspot_find_contact", {"email": CONTACT_EMAIL})["contact"]
+        email = _call(first, "gmail_get_email_by_id", {"message_id": GMAIL_ID})[
+            "message"
+        ]
+        history = _call(
+            first, "slack_list_channel_messages", {"channel": SLACK_CHANNEL}
+        )
+        contact = _call(first, "hubspot_find_contact", {"email": CONTACT_EMAIL})[
+            "contact"
+        ]
         assert email["subject"] == "Shipment ATL-17"
         assert history["count"] == 1
         assert email["subject"] in history["messages"][0]["text"]
@@ -142,21 +168,32 @@ def test_seeded_sessions_support_reads_writes_isolation_and_reset(
             {"contact_id": CONTACT_ID, "jobtitle": "Dispatch Lead"},
         )
 
-        email = _call(first, "gmail_get_email_by_id", {"message_id": sent["id"]})["message"]
-        history = _call(first, "slack_list_channel_messages", {"channel": SLACK_CHANNEL})
-        contact = _call(first, "hubspot_find_contact", {"email": CONTACT_EMAIL})["contact"]
+        email = _call(first, "gmail_get_email_by_id", {"message_id": sent["id"]})[
+            "message"
+        ]
+        history = _call(
+            first, "slack_list_channel_messages", {"channel": SLACK_CHANNEL}
+        )
+        contact = _call(first, "hubspot_find_contact", {"email": CONTACT_EMAIL})[
+            "contact"
+        ]
         assert email["subject"] == "Delivery window confirmed"
         assert email["to"] == [CONTACT_EMAIL]
         assert history["count"] == 2
         assert any(
-            message["ts"] == posted["ts"] and message["text"] == "Shipment ATL-17 delivery confirmed."
+            message["ts"] == posted["ts"]
+            and message["text"] == "Shipment ATL-17 delivery confirmed."
             for message in history["messages"]
         )
         assert contact["jobtitle"] == "Dispatch Lead"
 
         mutated = first.state()
-        assert any(message["id"] == sent["id"] for message in mutated["gmail"]["messages"])
-        assert any(message["ts"] == posted["ts"] for message in mutated["slack"]["messages"])
+        assert any(
+            message["id"] == sent["id"] for message in mutated["gmail"]["messages"]
+        )
+        assert any(
+            message["ts"] == posted["ts"] for message in mutated["slack"]["messages"]
+        )
         assert mutated["hubspot"]["contacts"][0]["jobtitle"] == "Dispatch Lead"
         assert second.state() == baseline
         missing = second.execute("gmail_get_email_by_id", {"message_id": sent["id"]})

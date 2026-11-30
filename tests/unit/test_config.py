@@ -43,7 +43,9 @@ def test_load_examples() -> None:
     assert messaging.app == "slack"
     assert messaging.provider == "automationbench"
     assert providers.application_mapping["crm"].app == "hubspot"
-    assert providers.providers["automationbench"] == ProviderSettings(enabled=True, config={})
+    assert providers.providers["automationbench"] == ProviderSettings(
+        enabled=True, config={}
+    )
 
 
 def test_business_applications_reject_provider_mappings(tmp_path: Path) -> None:
@@ -60,7 +62,9 @@ def test_business_applications_reject_provider_mappings(tmp_path: Path) -> None:
 
 def test_business_requires_only_name_and_description(tmp_path: Path) -> None:
     path = tmp_path / "business.yaml"
-    path.write_text("name: Harbor Retail\ndescription: Specialty retailer.\n", encoding="utf-8")
+    path.write_text(
+        "name: Harbor Retail\ndescription: Specialty retailer.\n", encoding="utf-8"
+    )
 
     business = load_business_spec(path)
 
@@ -131,7 +135,9 @@ def test_yaml_rejects_python_specific_tags(tmp_path: Path) -> None:
 
 def test_generation_defaults_and_complete_overrides(tmp_path: Path) -> None:
     defaults = load_generation_config()
-    with pytest.raises(ValueError, match=r"Configure models\.services or models\.default"):
+    with pytest.raises(
+        ValueError, match=r"Configure models\.services or models\.default"
+    ):
         defaults.model_for("services")
 
     path = tmp_path / "generation.yaml"

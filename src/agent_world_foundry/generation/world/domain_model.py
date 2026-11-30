@@ -22,10 +22,16 @@ class _GeneratedDomainModel(DomainModel):
             raise ValueError(f"Missing required entities {sorted(missing)}")
         if not self.entities:
             raise ValueError("Infer at least one entity from the business brief")
-        described = {entity.name for entity in business.entities or [] if entity.description is not None}
+        described = {
+            entity.name
+            for entity in business.entities or []
+            if entity.description is not None
+        }
         undescribed = self.writable_fields.keys() - described
         if undescribed:
-            raise ValueError(f"Writable fields require an entity description for {sorted(undescribed)}")
+            raise ValueError(
+                f"Writable fields require an entity description for {sorted(undescribed)}"
+            )
         return self
 
 
@@ -40,7 +46,14 @@ async def generate_domain_model(
         "domain_model.jinja2",
         context=business.model_dump(
             mode="json",
-            include={"name", "description", "industry", "business_activities", "entities", "policies"},
+            include={
+                "name",
+                "description",
+                "industry",
+                "business_activities",
+                "entities",
+                "policies",
+            },
             exclude_none=True,
         ),
         response_model=_GeneratedDomainModel,

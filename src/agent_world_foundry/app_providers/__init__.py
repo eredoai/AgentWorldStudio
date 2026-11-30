@@ -4,7 +4,13 @@ from collections.abc import Callable
 from importlib.util import find_spec
 
 from ..models import ContractModel
-from .contracts import AppProvider, ProviderSession, ProviderSessionClosed, ToolFailure, ToolSuccess
+from .contracts import (
+    AppProvider,
+    ProviderSession,
+    ProviderSessionClosed,
+    ToolFailure,
+    ToolSuccess,
+)
 
 __all__ = [
     "AppProvider",
@@ -48,7 +54,10 @@ _PROVIDERS: dict[str, tuple[tuple[str, ...], Callable[[], AppProvider]]] = {
 
 def list_providers() -> list[ProviderInfo]:
     return [
-        ProviderInfo(id=provider_id, available=all(find_spec(module) is not None for module in modules))
+        ProviderInfo(
+            id=provider_id,
+            available=all(find_spec(module) is not None for module in modules),
+        )
         for provider_id, (modules, _) in _PROVIDERS.items()
     ]
 

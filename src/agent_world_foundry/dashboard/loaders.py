@@ -46,7 +46,9 @@ class WorldView:
     @property
     def changed_artifacts(self) -> tuple[str, ...]:
         """Artifacts listed in the manifest that are missing or no longer match their hash."""
-        return tuple(name for name, state in self.artifact_states.items() if state != "ok")
+        return tuple(
+            name for name, state in self.artifact_states.items() if state != "ok"
+        )
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,9 @@ def discover_worlds(root: Path) -> list[Path]:
             candidates.add(path.parent)
         else:
             candidates.discard(path.parent)
-    return sorted(path for path in candidates if path.resolve().is_relative_to(root.resolve()))
+    return sorted(
+        path for path in candidates if path.resolve().is_relative_to(root.resolve())
+    )
 
 
 def load_fleet(root: Path) -> Fleet:
@@ -95,7 +99,9 @@ def load_world(path: Path) -> WorldView:
         company=_read_model(path / "company.json", CompanySpec),
         services=_read_model(path / "services.json", ServicesSpec),
         domain=_read_model(path / "domain_model.json", DomainModel),
-        provider_config=_read_model(path / "provider_config.json", ResolvedProviderConfig),
+        provider_config=_read_model(
+            path / "provider_config.json", ResolvedProviderConfig
+        ),
         validation=_read_model(path / "validation_report.json", ValidationReport),
         files=tuple(sorted(item.name for item in path.iterdir() if item.is_file())),
         artifact_states=_artifact_states(path, manifest),
@@ -113,12 +119,16 @@ def _read_model[Model: ContractModel](path: Path, model: type[Model]) -> Model |
     except ValidationError as error:
         first = error.errors()[0]
         location = ".".join(str(part) for part in first["loc"])
-        raise BundleError(f"{path.name}: {location or 'file'}: {first['msg']}") from error
+        raise BundleError(
+            f"{path.name}: {location or 'file'}: {first['msg']}"
+        ) from error
     except OSError as error:
         raise BundleError(f"{path.name}: {error.strerror}") from error
 
 
-def _artifact_states(path: Path, manifest: WorldManifest | None) -> dict[str, ArtifactState]:
+def _artifact_states(
+    path: Path, manifest: WorldManifest | None
+) -> dict[str, ArtifactState]:
     if manifest is None:
         return {}
     states: dict[str, ArtifactState] = {}

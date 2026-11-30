@@ -2,7 +2,13 @@
 
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, NaiveDatetime, StringConstraints, create_model
+from pydantic import (
+    AfterValidator,
+    Field,
+    NaiveDatetime,
+    StringConstraints,
+    create_model,
+)
 
 from ..models import ContractModel, NonBlankText
 
@@ -95,29 +101,46 @@ class SlackWorkspaceData(ContractModel):
     messages: list[SlackMessage] = Field(default_factory=list)
 
 
-def _check_workspace_ids(workspaces: dict[str, SlackWorkspaceData]) -> dict[str, SlackWorkspaceData]:
+def _check_workspace_ids(
+    workspaces: dict[str, SlackWorkspaceData],
+) -> dict[str, SlackWorkspaceData]:
     if any(workspace.workspace.id != key for key, workspace in workspaces.items()):
         raise ValueError("Slack snapshot keys must match the workspace IDs")
     return workspaces
 
 
 class SlackSnapshot(ContractModel):
-    workspaces: Annotated[dict[NativeId, SlackWorkspaceData], AfterValidator(_check_workspace_ids)]
+    workspaces: Annotated[
+        dict[NativeId, SlackWorkspaceData], AfterValidator(_check_workspace_ids)
+    ]
 
 
-_DEFAULT_GMAIL = GmailSnapshot(users={
-    "default": GmailMailbox(user=GmailUser(id="default", email="user@example.test", displayName="User")),
-})
-_DEFAULT_SLACK = SlackSnapshot(workspaces={
-    "workspace_001": SlackWorkspaceData(
-        workspace=SlackWorkspace(id="workspace_001", name="Workspace", team_id="TDEFAULT"),
-        users=[SlackUser(id="UDEFAULT", name="user", email="user@example.test")],
-    ),
-})
+_DEFAULT_GMAIL = GmailSnapshot(
+    users={
+        "default": GmailMailbox(
+            user=GmailUser(id="default", email="user@example.test", displayName="User")
+        ),
+    }
+)
+_DEFAULT_SLACK = SlackSnapshot(
+    workspaces={
+        "workspace_001": SlackWorkspaceData(
+            workspace=SlackWorkspace(
+                id="workspace_001", name="Workspace", team_id="TDEFAULT"
+            ),
+            users=[SlackUser(id="UDEFAULT", name="user", email="user@example.test")],
+        ),
+    }
+)
 SNAPSHOTS = {"gmail": _DEFAULT_GMAIL, "slack": _DEFAULT_SLACK}
 
 
 def seed_model(app_ids: list[str]) -> type[ContractModel]:
-    return create_model("Env0Seed", __base__=ContractModel, **{
-        app_id: (type(SNAPSHOTS[app_id]), SNAPSHOTS[app_id]) for app_id in sorted(set(app_ids))
-    })
+    return create_model(
+        "Env0Seed",
+        __base__=ContractModel,
+        **{
+            app_id: (type(SNAPSHOTS[app_id]), SNAPSHOTS[app_id])
+            for app_id in sorted(set(app_ids))
+        },
+    )

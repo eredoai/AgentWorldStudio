@@ -6,21 +6,36 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from ..models import (
-    CompanySpec, DomainModel, JsonObject, ResolvedProviderConfig, ServicesSpec, ToolCatalog,
-    ValidationReport, WorldManifest,
+    CompanySpec,
+    DomainModel,
+    JsonObject,
+    ResolvedProviderConfig,
+    ServicesSpec,
+    ToolCatalog,
+    ValidationReport,
+    WorldManifest,
 )
 from .domain_store import DomainRows
 from .domain_tools import parse_domain_tool_definitions
 from .session import WorldRuntime, WorldSession
 
 _REQUIRED_ARTIFACTS = {
-    "company.json", "domain_model.json", "domain_tools.jsonl", "services.json",
-    "provider_config.json", "tools.json", "validation_report.json",
+    "company.json",
+    "domain_model.json",
+    "domain_tools.jsonl",
+    "services.json",
+    "provider_config.json",
+    "tools.json",
+    "validation_report.json",
 }
 
 
 def world_revision(hashes: dict[str, str]) -> str:
-    content = {name: digest for name, digest in hashes.items() if name != "validation_report.json"}
+    content = {
+        name: digest
+        for name, digest in hashes.items()
+        if name != "validation_report.json"
+    }
     index = json.dumps(content, sort_keys=True, separators=(",", ":"))
     return sha256(index.encode("utf-8")).hexdigest()
 
@@ -29,7 +44,11 @@ class WorldDefinition:
     """A saved world whose runtime sessions use the same approved catalog."""
 
     def __init__(
-        self, manifest: WorldManifest, company: CompanySpec, runtime: WorldRuntime, catalog: ToolCatalog,
+        self,
+        manifest: WorldManifest,
+        company: CompanySpec,
+        runtime: WorldRuntime,
+        catalog: ToolCatalog,
     ) -> None:
         self._manifest = manifest
         self._company = company
@@ -45,7 +64,10 @@ class WorldDefinition:
         return self._company.model_copy(deep=True)
 
     def open_session(
-        self, *, domain_seed: DomainRows | None = None, provider_seed: JsonObject | None = None,
+        self,
+        *,
+        domain_seed: DomainRows | None = None,
+        provider_seed: JsonObject | None = None,
     ) -> WorldSession:
         return self._runtime.open_session(
             self._catalog, domain_seed=domain_seed, provider_seed=provider_seed
@@ -68,7 +90,9 @@ def load_world(path: str | Path) -> WorldDefinition:
             raise ValueError(f"World artifact {name!r} resolves outside the bundle")
         content = artifact.read_bytes()
         if sha256(content).hexdigest() != digest:
-            raise ValueError(f"World artifact {name!r} does not match its manifest hash")
+            raise ValueError(
+                f"World artifact {name!r} does not match its manifest hash"
+            )
         artifacts[name] = content
     if world_revision(manifest.artifact_hashes) != manifest.world_revision:
         raise ValueError("World revision does not match the manifest artifact hashes")
@@ -79,9 +103,13 @@ def load_world(path: str | Path) -> WorldDefinition:
     company = CompanySpec.model_validate_json(artifacts["company.json"])
     if company.company_id != manifest.world_id:
         raise ValueError("World ID does not match the saved company ID")
-    config = ResolvedProviderConfig.model_validate_json(artifacts["provider_config.json"])
+    config = ResolvedProviderConfig.model_validate_json(
+        artifacts["provider_config.json"]
+    )
     if manifest.provider_versions != {config.provider: config.version}:
-        raise ValueError("Manifest provider revision does not match provider_config.json")
+        raise ValueError(
+            "Manifest provider revision does not match provider_config.json"
+        )
 
     runtime = WorldRuntime(
         DomainModel.model_validate_json(artifacts["domain_model.json"]),
@@ -106,7 +134,9 @@ def approve_world_permissions(path: str | Path, revision: str) -> WorldManifest:
     with world.open_session():
         manifest.reviewed_permissions_revision = manifest.world_revision
     content = manifest.model_dump_json(indent=2, exclude_none=True) + "\n"
-    with NamedTemporaryFile(mode="w", dir=root, encoding="utf-8", delete_on_close=False) as file:
+    with NamedTemporaryFile(
+        mode="w", dir=root, encoding="utf-8", delete_on_close=False
+    ) as file:
         file.write(content)
         file.close()
         Path(file.name).replace(root / "manifest.json")

@@ -30,7 +30,9 @@ class _DomainToolsDraft(ContractModel):
             if field not in covered.get(entity, ())
         )
         if missing:
-            raise ValueError(f"Propose update tools for these writable fields: {', '.join(missing)}")
+            raise ValueError(
+                f"Propose update tools for these writable fields: {', '.join(missing)}"
+            )
         return self
 
 

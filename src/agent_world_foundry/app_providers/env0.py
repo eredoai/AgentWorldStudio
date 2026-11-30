@@ -17,19 +17,40 @@ from typing import Annotated, Literal
 import httpx
 from pydantic import ConfigDict, Field, StringConstraints, ValidationError
 
-from ..models import ContractModel, JsonObject, NonBlankText, ResolvedProviderConfig, ServiceSpec
+from ..models import (
+    ContractModel,
+    JsonObject,
+    NonBlankText,
+    ResolvedProviderConfig,
+    ServiceSpec,
+)
 from .contracts import (
-    AppSpec, AppToolSpec, ProviderCapabilities, ProviderSession, ProviderSessionClosed,
-    ToolError, ToolFailure, ToolResult, ToolSuccess,
+    AppSpec,
+    AppToolSpec,
+    ProviderCapabilities,
+    ProviderSession,
+    ProviderSessionClosed,
+    ToolError,
+    ToolFailure,
+    ToolResult,
+    ToolSuccess,
 )
 from .env0_seed import NativeId, SNAPSHOTS, seed_model
 
 _APPS = {
     "gmail": ("Gmail", "email", "Read, search, and send email in a simulated mailbox."),
-    "slack": ("Slack", "team_messaging", "List channels, read history, and post messages."),
+    "slack": (
+        "Slack",
+        "team_messaging",
+        "List channels, read history, and post messages.",
+    ),
 }
 _CAPABILITIES = ProviderCapabilities(
-    custom_seeding=True, tool_execution=True, state_inspection=True, reset=True, session_isolation=True,
+    custom_seeding=True,
+    tool_execution=True,
+    state_inspection=True,
+    reset=True,
+    session_isolation=True,
 )
 _MAILBOX = "/gmail/v1/users/{user_id}/messages"
 
@@ -44,7 +65,9 @@ class _GmailArguments(_Arguments):
 
 class _ListEmail(_GmailArguments):
     query: str = Field(default="", serialization_alias="q")
-    max_results: Annotated[int, Field(ge=1, le=500)] = Field(default=100, serialization_alias="maxResults")
+    max_results: Annotated[int, Field(ge=1, le=500)] = Field(
+        default=100, serialization_alias="maxResults"
+    )
     page_token: str | None = Field(default=None, serialization_alias="pageToken")
 
 
@@ -86,26 +109,49 @@ class _Action:
 
 
 _ACTIONS = {
-    "gmail_list_emails": _Action("gmail", "Search a mailbox for messages.", "GET", _MAILBOX, _ListEmail),
-    "gmail_get_email_by_id": _Action(
-        "gmail", "Read a message by ID.", "GET", _MAILBOX + "/{message_id}", _GetEmail,
+    "gmail_list_emails": _Action(
+        "gmail", "Search a mailbox for messages.", "GET", _MAILBOX, _ListEmail
     ),
-    "gmail_send_email": _Action("gmail", "Send a plain-text email.", "POST", _MAILBOX + "/send", _SendEmail),
-    "slack_list_channels": _Action("slack", "List Slack channels.", "GET", "/api/conversations.list", _SlackList),
+    "gmail_get_email_by_id": _Action(
+        "gmail",
+        "Read a message by ID.",
+        "GET",
+        _MAILBOX + "/{message_id}",
+        _GetEmail,
+    ),
+    "gmail_send_email": _Action(
+        "gmail", "Send a plain-text email.", "POST", _MAILBOX + "/send", _SendEmail
+    ),
+    "slack_list_channels": _Action(
+        "slack", "List Slack channels.", "GET", "/api/conversations.list", _SlackList
+    ),
     "slack_list_channel_messages": _Action(
-        "slack", "Read messages in a Slack channel.", "GET", "/api/conversations.history", _SlackHistory,
+        "slack",
+        "Read messages in a Slack channel.",
+        "GET",
+        "/api/conversations.history",
+        _SlackHistory,
     ),
     "slack_send_channel_message": _Action(
-        "slack", "Post a message in a Slack channel.", "POST", "/api/chat.postMessage", _SlackPost,
+        "slack",
+        "Post a message in a Slack channel.",
+        "POST",
+        "/api/chat.postMessage",
+        _SlackPost,
     ),
 }
 
 
 def _tools(app_ids: set[str]) -> list[AppToolSpec]:
     return [
-        AppToolSpec(app_id=action.app, name=name, description=action.description,
-                    parameters=action.arguments.model_json_schema())
-        for name, action in _ACTIONS.items() if action.app in app_ids
+        AppToolSpec(
+            app_id=action.app,
+            name=name,
+            description=action.description,
+            parameters=action.arguments.model_json_schema(),
+        )
+        for name, action in _ACTIONS.items()
+        if action.app in app_ids
     ]
 
 
@@ -115,9 +161,16 @@ class Env0Provider:
 
     def list_apps(self) -> list[AppSpec]:
         return [
-            AppSpec(app_id=app_id, provider=self.id, name=name, description=description,
-                    categories=[category], capabilities=_CAPABILITIES.model_copy(),
-                    seed_schema=type(SNAPSHOTS[app_id]).model_json_schema(), tools=_tools({app_id}))
+            AppSpec(
+                app_id=app_id,
+                provider=self.id,
+                name=name,
+                description=description,
+                categories=[category],
+                capabilities=_CAPABILITIES.model_copy(),
+                seed_schema=type(SNAPSHOTS[app_id]).model_json_schema(),
+                tools=_tools({app_id}),
+            )
             for app_id, (name, category, description) in _APPS.items()
         ]
 
@@ -125,7 +178,10 @@ class Env0Provider:
         return seed_model(app_ids).model_json_schema()
 
     def create(
-        self, config: ResolvedProviderConfig, services: list[ServiceSpec], seed: JsonObject,
+        self,
+        config: ResolvedProviderConfig,
+        services: list[ServiceSpec],
+        seed: JsonObject,
     ) -> ProviderSession:
         if config.provider != self.id or config.version != self.version:
             raise ValueError(f"Expected config for env0 revision {self.version}")
@@ -154,21 +210,35 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
             process.wait()
 
 
-def _start_app(ownership: ExitStack, root: Path, app_id: str, snapshot: JsonObject) -> httpx.Client:
+def _start_app(
+    ownership: ExitStack, root: Path, app_id: str, snapshot: JsonObject
+) -> httpx.Client:
     root.mkdir()
     (root / "initial.json").write_text(json.dumps(snapshot), encoding="utf-8")
     log = root / "server.log"
     with log.open("wb") as output:
         process = subprocess.Popen(
-            [sys.executable, "-m", "agent_world_foundry.app_providers.env0_server", app_id, str(root)],
-            stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+            [
+                sys.executable,
+                "-m",
+                "agent_world_foundry.app_providers.env0_server",
+                app_id,
+                str(root),
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
             env={**os.environ, "AUTH_ENABLED": "0", "TZ": "UTC"},
         )
     ownership.callback(_stop, process)
-    client = ownership.enter_context(httpx.Client(
-        base_url="http://env0", transport=httpx.HTTPTransport(uds=str(root / "http.sock")),
-        timeout=10, trust_env=False,
-    ))
+    client = ownership.enter_context(
+        httpx.Client(
+            base_url="http://env0",
+            transport=httpx.HTTPTransport(uds=str(root / "http.sock")),
+            timeout=10,
+            trust_env=False,
+        )
+    )
     deadline = monotonic() + 15
     while process.poll() is None and monotonic() < deadline:
         try:
@@ -232,20 +302,34 @@ class _Env0Session:
             self._require_open()
             action = _ACTIONS.get(tool)
             if action is None or action.app not in self._clients:
-                return ToolFailure(error=ToolError(code="unknown_tool", message=f"Unknown tool {tool!r}"))
+                return ToolFailure(
+                    error=ToolError(
+                        code="unknown_tool", message=f"Unknown tool {tool!r}"
+                    )
+                )
             try:
                 arguments = action.arguments.model_validate(args)
             except ValidationError as error:
-                return ToolFailure(error=ToolError(code="invalid_arguments", message=str(error)))
+                return ToolFailure(
+                    error=ToolError(code="invalid_arguments", message=str(error))
+                )
             try:
                 response = _request(self._clients[action.app], action, arguments)
             except httpx.TransportError as error:
-                return ToolFailure(error=ToolError(code="native_error", message=f"env0 request failed: {error!s}"))
+                return ToolFailure(
+                    error=ToolError(
+                        code="native_error", message=f"env0 request failed: {error!s}"
+                    )
+                )
             if not response.is_success:
-                return ToolFailure(error=ToolError(code="native_error", message=response.text))
+                return ToolFailure(
+                    error=ToolError(code="native_error", message=response.text)
+                )
             result = response.json()
             if result.get("ok") is False:
-                return ToolFailure(error=ToolError(code="native_error", message=result["error"]))
+                return ToolFailure(
+                    error=ToolError(code="native_error", message=result["error"])
+                )
             return ToolSuccess(payload=result)
 
     def state(self) -> JsonObject:

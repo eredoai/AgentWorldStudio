@@ -6,7 +6,12 @@ import pandas as pd
 from pandas.io.formats.style import Styler
 import streamlit as st
 
-STATE_COLOR = {"running": "blue", "succeeded": "green", "failed": "red", "no status": "gray"}
+STATE_COLOR = {
+    "running": "blue",
+    "succeeded": "green",
+    "failed": "red",
+    "no status": "gray",
+}
 STATE_ICON = {
     "running": ":material/autorenew:",
     "succeeded": ":material/check_circle:",
@@ -14,7 +19,12 @@ STATE_ICON = {
     "no status": ":material/help:",
 }
 
-VALIDATION_COLOR = {"passed": "green", "failed": "red", "skipped": "gray", "unverified": "orange"}
+VALIDATION_COLOR = {
+    "passed": "green",
+    "failed": "red",
+    "skipped": "gray",
+    "unverified": "orange",
+}
 VALIDATION_ICON = {
     "passed": ":material/verified:",
     "failed": ":material/gpp_bad:",
@@ -46,15 +56,35 @@ PALETTE = {
     "gray": ("#A5B4C9", "#202D42"),
 }
 STATUS_TONES = {
-    "passed": "green", "succeeded": "green", "done": "green", "matches": "green",
-    "hashes match": "green", "reviewed for this revision": "green", "ok": "green",
-    "running": "blue", "active": "blue", "planned": "blue",
-    "unverified": "amber", "pending": "amber", "needs inspection": "amber",
-    "changed": "red", "missing": "red", "failed": "red", "unreadable": "red",
-    "skipped": "gray", "unavailable": "gray", "no status": "gray",
-    "not hashed": "gray", "not generated yet": "amber",
-    "business": "blue", "application": "violet", "world artifacts": "blue",
-    "tasks": "violet", "environment data": "blue", "verifiers": "amber", "evaluations": "green",
+    "passed": "green",
+    "succeeded": "green",
+    "done": "green",
+    "matches": "green",
+    "hashes match": "green",
+    "reviewed for this revision": "green",
+    "ok": "green",
+    "running": "blue",
+    "active": "blue",
+    "planned": "blue",
+    "unverified": "amber",
+    "pending": "amber",
+    "needs inspection": "amber",
+    "changed": "red",
+    "missing": "red",
+    "failed": "red",
+    "unreadable": "red",
+    "skipped": "gray",
+    "unavailable": "gray",
+    "no status": "gray",
+    "not hashed": "gray",
+    "not generated yet": "amber",
+    "business": "blue",
+    "application": "violet",
+    "world artifacts": "blue",
+    "tasks": "violet",
+    "environment data": "blue",
+    "verifiers": "amber",
+    "evaluations": "green",
     "yes": "amber",
 }
 
@@ -137,13 +167,19 @@ def stat_row(tiles: list[tuple[str, int, str]]) -> None:
         column.markdown(
             f'<div class="stat-card" style="--tone:{color}">'
             f'<div class="stat-value">{value:,}</div>'
-            f'<div class="stat-label">{escape(label)}</div></div>', unsafe_allow_html=True,
+            f'<div class="stat-label">{escape(label)}</div></div>',
+            unsafe_allow_html=True,
         )
 
 
 def kpi_row(tiles: list[tuple[str, int]]) -> None:
     colors = ("blue", "violet", "green", "amber")
-    stat_row([(label, value, colors[index % len(colors)]) for index, (label, value) in enumerate(tiles)])
+    stat_row(
+        [
+            (label, value, colors[index % len(colors)])
+            for index, (label, value) in enumerate(tiles)
+        ]
+    )
 
 
 def pill(label: str, tone: str) -> None:
@@ -159,7 +195,11 @@ def pill_html(label: str, tone: str) -> str:
 
 
 def world_card(
-    title: str, directory: str, href: str, metadata: list[str], states: list[tuple[str, str]],
+    title: str,
+    directory: str,
+    href: str,
+    metadata: list[str],
+    states: list[tuple[str, str]],
     progress: tuple[float, str, str] | None = None,
 ) -> None:
     badges = "".join(pill_html(label, tone) for label, tone in states)
@@ -181,16 +221,21 @@ def world_card(
         f'<div class="world-card-top"><div><span class="world-card-title">{escape(title)}</span>'
         f'<div class="world-card-path">{escape(directory)}</div></div>'
         f'<div class="world-card-states">{badges}</div></div>'
-        f'{progress_html}'
+        f"{progress_html}"
         f'<div class="world-card-bottom"><div class="world-card-facts">{facts}</div>'
         '<span class="world-card-open">Open world →</span></div></a>',
     )
 
 
 def legend() -> None:
-    labels = [("green", "Passed / intact"), ("blue", "Running"),
-              ("amber", "Pending / unverified"), ("red", "Failed / changed"), ("gray", "Unavailable")]
-    items = ''.join(
+    labels = [
+        ("green", "Passed / intact"),
+        ("blue", "Running"),
+        ("amber", "Pending / unverified"),
+        ("red", "Failed / changed"),
+        ("gray", "Unavailable"),
+    ]
+    items = "".join(
         f'<span><i class="state-dot" style="--tone:{PALETTE[tone][0]}"></i>{escape(label)}</span>'
         for tone, label in labels
     )

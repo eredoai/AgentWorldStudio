@@ -29,27 +29,46 @@ _NEVER = datetime.min.replace(tzinfo=UTC)
 
 def runs_page(fleet: Fleet, root: Path, now: datetime) -> None:
     counts = fleet_counts(fleet.worlds)
-    theme.stat_row([
-        ("Running", counts.running, "blue"), ("Succeeded", counts.succeeded, "green"),
-        ("Failed", counts.failed, "red"), ("Need inspection", len(fleet.unreadable), "amber"),
-    ])
+    theme.stat_row(
+        [
+            ("Running", counts.running, "blue"),
+            ("Succeeded", counts.succeeded, "green"),
+            ("Failed", counts.failed, "red"),
+            ("Need inspection", len(fleet.unreadable), "amber"),
+        ]
+    )
     choice = st.segmented_control("Show", _RUN_FILTERS, default="All", key="run_filter")
     shown = [
-        world for world in fleet.worlds
+        world
+        for world in fleet.worlds
         if choice in (None, "All") or run_label(world) == choice.lower()
     ]
-    shown.sort(key=lambda world: world.run.updated_at if world.run else _NEVER, reverse=True)
+    shown.sort(
+        key=lambda world: world.run.updated_at if world.run else _NEVER, reverse=True
+    )
     if shown:
-        st.dataframe(theme.styled_rows([
-            {
-                "World": display_name(world), "Generation": run_label(world),
-                "Stage": world.run.stage if world.run else "No saved run",
-                "Duration": format_duration(elapsed(world.run, now)) if world.run else "",
-                "Updated": world.run.updated_at.isoformat() if world.run else "",
-                "Directory": str(world.path.relative_to(root)),
-            }
-            for world in shown
-        ], ["Generation"]), hide_index=True, width="stretch")
+        st.dataframe(
+            theme.styled_rows(
+                [
+                    {
+                        "World": display_name(world),
+                        "Generation": run_label(world),
+                        "Stage": world.run.stage if world.run else "No saved run",
+                        "Duration": format_duration(elapsed(world.run, now))
+                        if world.run
+                        else "",
+                        "Updated": world.run.updated_at.isoformat()
+                        if world.run
+                        else "",
+                        "Directory": str(world.path.relative_to(root)),
+                    }
+                    for world in shown
+                ],
+                ["Generation"],
+            ),
+            hide_index=True,
+            width="stretch",
+        )
         by_path = {str(world.path.relative_to(root)): world for world in shown}
         world = by_path[st.selectbox("Inspect generation", list(by_path))]
         generation_progress(world, now)
@@ -65,49 +84,99 @@ def runs_page(fleet: Fleet, root: Path, now: datetime) -> None:
 
 def overview_page(world: WorldView) -> None:
     _status_badges(world)
-    theme.kpi_row([
-        ("Applications", len(world.services.services) if world.services else 0),
-        ("Entities", len(world.domain.entities) if world.domain else 0),
-        ("Approved tools", len(world.tools.tools) if world.tools else 0),
-        ("Policies", len(world.company.policies) if world.company else 0),
-    ])
+    theme.kpi_row(
+        [
+            ("Applications", len(world.services.services) if world.services else 0),
+            ("Entities", len(world.domain.entities) if world.domain else 0),
+            ("Approved tools", len(world.tools.tools) if world.tools else 0),
+            ("Policies", len(world.company.policies) if world.company else 0),
+        ]
+    )
     manifest = world.manifest
     if manifest is None:
-        st.info("The world manifest has not been written yet. Follow generation in Activity.")
+        st.info(
+            "The world manifest has not been written yet. Follow generation in Activity."
+        )
         return
     identity, lifecycle = st.columns([1, 1])
     with identity:
         st.markdown("#### World contract")
         reviewed = manifest.reviewed_permissions_revision == manifest.world_revision
-        st.dataframe(theme.styled_rows([
-            {"Property": "World ID", "Value": manifest.world_id},
-            {"Property": "Saved runtime validation", "Value": manifest.status},
-            {"Property": "Permission review", "Value": "Reviewed for this revision" if reviewed else "Pending"},
-            {"Property": "Artifact integrity", "Value": f"{len(world.changed_artifacts)} issues" if world.changed_artifacts else "Hashes match"},
-            {"Property": "Format", "Value": str(manifest.format_version)},
-            {"Property": "Runtime", "Value": manifest.runtime_version},
-        ], ["Value"]), hide_index=True, width="stretch")
+        st.dataframe(
+            theme.styled_rows(
+                [
+                    {"Property": "World ID", "Value": manifest.world_id},
+                    {"Property": "Saved runtime validation", "Value": manifest.status},
+                    {
+                        "Property": "Permission review",
+                        "Value": "Reviewed for this revision"
+                        if reviewed
+                        else "Pending",
+                    },
+                    {
+                        "Property": "Artifact integrity",
+                        "Value": f"{len(world.changed_artifacts)} issues"
+                        if world.changed_artifacts
+                        else "Hashes match",
+                    },
+                    {"Property": "Format", "Value": str(manifest.format_version)},
+                    {"Property": "Runtime", "Value": manifest.runtime_version},
+                ],
+                ["Value"],
+            ),
+            hide_index=True,
+            width="stretch",
+        )
         st.caption("World revision")
         st.code(manifest.world_revision, language=None, wrap_lines=True)
     with lifecycle:
         st.markdown("#### From world to evaluation")
-        st.dataframe([
-            {"Stage": "World", "Contains": "Company, apps, schema, approved tools", "Inspect in": "Worlds"},
-            {"Stage": "Task plans", "Contains": "Families, instructions, policies, required tools", "Inspect in": "Tasks"},
-            {"Stage": "Scenarios", "Contains": "Concrete business rows and app seeds", "Inspect in": "Environment data"},
-            {"Stage": "Verification", "Contains": "Private assertions and replay evidence", "Inspect in": "Verifiers"},
-            {"Stage": "Evaluation", "Contains": "Scores, traces, model and harness config", "Inspect in": "Evaluations"},
-        ], hide_index=True, width="stretch")
-        st.caption("Downstream artifacts reference immutable world revisions and have separate output directories.")
+        st.dataframe(
+            [
+                {
+                    "Stage": "World",
+                    "Contains": "Company, apps, schema, approved tools",
+                    "Inspect in": "Worlds",
+                },
+                {
+                    "Stage": "Task plans",
+                    "Contains": "Families, instructions, policies, required tools",
+                    "Inspect in": "Tasks",
+                },
+                {
+                    "Stage": "Scenarios",
+                    "Contains": "Concrete business rows and app seeds",
+                    "Inspect in": "Environment data",
+                },
+                {
+                    "Stage": "Verification",
+                    "Contains": "Private assertions and replay evidence",
+                    "Inspect in": "Verifiers",
+                },
+                {
+                    "Stage": "Evaluation",
+                    "Contains": "Scores, traces, model and harness config",
+                    "Inspect in": "Evaluations",
+                },
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+        st.caption(
+            "Downstream artifacts reference immutable world revisions and have separate output directories."
+        )
     with st.expander("Generation provenance"):
-        st.json({
-            "generator": manifest.generator_version,
-            "providers": manifest.provider_versions,
-            "models": manifest.model_versions,
-            "prompts": manifest.prompt_versions,
-            "generation": manifest.generation.model_dump(mode="json"),
-            "input_hashes": manifest.input_hashes,
-        }, expanded=2)
+        st.json(
+            {
+                "generator": manifest.generator_version,
+                "providers": manifest.provider_versions,
+                "models": manifest.model_versions,
+                "prompts": manifest.prompt_versions,
+                "generation": manifest.generation.model_dump(mode="json"),
+                "input_hashes": manifest.input_hashes,
+            },
+            expanded=2,
+        )
 
 
 def company_page(world: WorldView) -> None:
@@ -118,7 +187,9 @@ def company_page(world: WorldView) -> None:
     scale = company.scale.model_dump(exclude_none=True) if company.scale else {}
     if scale:
         st.markdown("#### Scenario sizing guidance")
-        theme.kpi_row([(name.replace("_", " "), value) for name, value in scale.items()])
+        theme.kpi_row(
+            [(name.replace("_", " "), value) for name, value in scale.items()]
+        )
 
     with st.expander("Organization map"):
         st.graphviz_chart(company_graph_dot(company))
@@ -171,7 +242,9 @@ def services_page(world: WorldView) -> None:
             with st.container(horizontal=True):
                 st.badge(service.category, color=colors[service.category][0])
                 st.badge(
-                    f"{service.provider} / {service.app}", icon=":material/apps:", color="gray"
+                    f"{service.provider} / {service.app}",
+                    icon=":material/apps:",
+                    color="gray",
                 )
             st.write(service.purpose)
             if service.seed_schema is not None:
@@ -194,7 +267,9 @@ def services_page(world: WorldView) -> None:
 def domain_page(world: WorldView) -> None:
     domain = world.domain
     if domain is None:
-        st.info("domain_model.json is not written yet.", icon=":material/hourglass_top:")
+        st.info(
+            "domain_model.json is not written yet.", icon=":material/hourglass_top:"
+        )
         return
     entities = domain.entities
     references = sum(
@@ -223,7 +298,9 @@ def domain_page(world: WorldView) -> None:
                         "field": field_name,
                         "type": field.type,
                         "required": "yes" if field.required else "",
-                        "writable": "yes" if field_name in domain.writable_fields.get(name, []) else "",
+                        "writable": "yes"
+                        if field_name in domain.writable_fields.get(name, [])
+                        else "",
                         "details": _field_details(field),
                     }
                     for field_name, field in entity.fields.items()
@@ -236,7 +313,10 @@ def checks_page(world: WorldView) -> None:
     st.markdown("#### Validation report")
     validation = world.validation
     if validation is None:
-        st.info("validation_report.json is not written yet.", icon=":material/hourglass_top:")
+        st.info(
+            "validation_report.json is not written yet.",
+            icon=":material/hourglass_top:",
+        )
     else:
         st.badge(
             validation.status.title(),
@@ -244,7 +324,9 @@ def checks_page(world: WorldView) -> None:
             color=theme.VALIDATION_COLOR[validation.status],
         )
         if validation.status == "unverified":
-            st.caption("Unverified means no validation checks have run on this world yet.")
+            st.caption(
+                "Unverified means no validation checks have run on this world yet."
+            )
         for item in validation.evidence:
             st.markdown(f":green[✔] {item}")
         for item in validation.warnings:
@@ -253,18 +335,23 @@ def checks_page(world: WorldView) -> None:
             st.markdown(f":red[✖] {item}")
 
     st.markdown("#### Bundle contents")
-    st.dataframe(theme.styled_rows([
-        {"File": row.name, "State": row.state}
-        for row in artifact_rows(world)
-    ], ["State"]), hide_index=True, width="stretch")
+    st.dataframe(
+        theme.styled_rows(
+            [{"File": row.name, "State": row.state} for row in artifact_rows(world)],
+            ["State"],
+        ),
+        hide_index=True,
+        width="stretch",
+    )
     if world.manifest is None:
         st.caption("Save manifest.json to enable hash verification.")
     elif world.changed_artifacts:
         changed = ", ".join(world.changed_artifacts)
         st.error(f"Missing or changed since the manifest was written: {changed}")
     else:
-        st.success(f"All {len(world.artifact_states)} hashed artifacts match the manifest.")
-
+        st.success(
+            f"All {len(world.artifact_states)} hashed artifacts match the manifest."
+        )
 
 
 def compare_page(fleet: Fleet, root: Path) -> None:
@@ -279,16 +366,22 @@ def compare_page(fleet: Fleet, root: Path) -> None:
         return
     labels = list(candidates)
     left_picker, right_picker = st.columns(2)
-    left = candidates[left_picker.selectbox("Left", labels, index=0, key="compare_left")]
-    right = candidates[right_picker.selectbox("Right", labels, index=1, key="compare_right")]
+    left = candidates[
+        left_picker.selectbox("Left", labels, index=0, key="compare_left")
+    ]
+    right = candidates[
+        right_picker.selectbox("Right", labels, index=1, key="compare_right")
+    ]
     assert left.company and left.services and right.company and right.services
 
     for column, world in zip(st.columns(2), (left, right), strict=True):
         with column, st.container(border=True):
             assert world.company and world.services
             st.markdown(f"### {world.company.name}")
-            st.caption(f"{len(world.company.departments)} departments, "
-                       f"{len(world.company.business_processes)} processes")
+            st.caption(
+                f"{len(world.company.departments)} departments, "
+                f"{len(world.company.business_processes)} processes"
+            )
             st.dataframe(
                 [
                     {"category": s.category, "app": s.app, "purpose": s.purpose}
@@ -316,13 +409,19 @@ def compare_page(fleet: Fleet, root: Path) -> None:
     shared_processes = {p.id for p in left.company.business_processes} & {
         p.id for p in right.company.business_processes
     }
-    st.caption(f"Business processes in common: {', '.join(sorted(shared_processes)) or 'none'}")
+    st.caption(
+        f"Business processes in common: {', '.join(sorted(shared_processes)) or 'none'}"
+    )
 
 
 def _status_badges(world: WorldView) -> None:
     label = run_label(world)
     with st.container(horizontal=True):
-        st.badge(label.capitalize(), icon=theme.STATE_ICON[label], color=theme.STATE_COLOR[label])
+        st.badge(
+            label.capitalize(),
+            icon=theme.STATE_ICON[label],
+            color=theme.STATE_COLOR[label],
+        )
         if world.manifest is not None:
             status = world.manifest.status
             st.badge(
@@ -370,7 +469,9 @@ def _stepper(world: WorldView) -> None:
     steps = stage_steps(world.run, world.files)
     for column, step in zip(st.columns(len(steps)), steps, strict=True):
         column.badge(
-            step.label, icon=theme.STEP_ICON[step.state], color=theme.STEP_COLOR[step.state]
+            step.label,
+            icon=theme.STEP_ICON[step.state],
+            color=theme.STEP_COLOR[step.state],
         )
     st.progress(run_progress(world.run))
 

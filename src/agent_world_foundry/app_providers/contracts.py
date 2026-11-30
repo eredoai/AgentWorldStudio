@@ -4,7 +4,13 @@ from typing import Annotated, Literal, Protocol
 
 from pydantic import Field, JsonValue
 
-from ..models import ContractModel, JsonObject, NonBlankText, ResolvedProviderConfig, ServiceSpec
+from ..models import (
+    ContractModel,
+    JsonObject,
+    NonBlankText,
+    ResolvedProviderConfig,
+    ServiceSpec,
+)
 
 
 class ProviderCapabilities(ContractModel):
@@ -91,5 +97,8 @@ class AppProvider(Protocol):
         ...
 
     def create(
-        self, config: ResolvedProviderConfig, services: list[ServiceSpec], seed: JsonObject
+        self,
+        config: ResolvedProviderConfig,
+        services: list[ServiceSpec],
+        seed: JsonObject,
     ) -> ProviderSession: ...

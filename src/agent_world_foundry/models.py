@@ -44,12 +44,19 @@ def _check_writable_field_names(fields: list[str]) -> list[str]:
 
 
 WritableFields = dict[
-    EntityName, Annotated[list[FieldName], Field(min_length=1), AfterValidator(_check_writable_field_names)]
+    EntityName,
+    Annotated[
+        list[FieldName],
+        Field(min_length=1),
+        AfterValidator(_check_writable_field_names),
+    ],
 ]
 
 
 class ContractModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, hide_input_in_errors=True)
+    model_config = ConfigDict(
+        extra="forbid", allow_inf_nan=False, hide_input_in_errors=True
+    )
 
 
 class PolicySpec(ContractModel):
@@ -67,18 +74,27 @@ class ScaleSpec(ContractModel):
 class ModelSettings(ContractModel):
     model: NonBlankText
     base_url: AnyHttpUrl
-    api_key_env: Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")]
+    api_key_env: Annotated[
+        str, StringConstraints(strict=True, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    ]
     temperature: Annotated[float, Field(strict=True, ge=0, le=2)]
 
     @field_validator("base_url")
     @classmethod
     def check_endpoint(cls, url: AnyHttpUrl) -> AnyHttpUrl:
-        if any(part is not None for part in (url.username, url.password, url.query, url.fragment)):
-            raise ValueError("base_url must omit user info, query parameters, and fragments")
+        if any(
+            part is not None
+            for part in (url.username, url.password, url.query, url.fragment)
+        ):
+            raise ValueError(
+                "base_url must omit user info, query parameters, and fragments"
+            )
         return url
 
 
-WorldGenerationOperation = Literal["company", "services", "domain_model", "domain_tools"]
+WorldGenerationOperation = Literal[
+    "company", "services", "domain_model", "domain_tools"
+]
 
 
 class ModelOverrides(ContractModel):
@@ -95,7 +111,9 @@ class GenerationConfig(ContractModel):
     def model_for(self, operation: WorldGenerationOperation) -> ModelSettings:
         settings = getattr(self.models, operation) or self.models.default
         if settings is None:
-            raise ValueError(f"Configure models.{operation} or models.default before generation")
+            raise ValueError(
+                f"Configure models.{operation} or models.default before generation"
+            )
         return settings
 
 
@@ -122,7 +140,9 @@ class CompanyProfile(ContractModel):
         department_ids = {department.id for department in self.departments}
         if len(department_ids) != len(self.departments):
             raise ValueError("duplicate department IDs")
-        if len({process.id for process in self.business_processes}) != len(self.business_processes):
+        if len({process.id for process in self.business_processes}) != len(
+            self.business_processes
+        ):
             raise ValueError("duplicate business process IDs")
         for process in self.business_processes:
             unknown = set(process.departments) - department_ids
@@ -170,7 +190,9 @@ class ReferenceField(ContractModel):
     target: EntityName
 
 
-DomainField = Annotated[ScalarField | EnumField | ReferenceField, Field(discriminator="type")]
+DomainField = Annotated[
+    ScalarField | EnumField | ReferenceField, Field(discriminator="type")
+]
 
 
 class EntitySpec(ContractModel):
@@ -178,7 +200,9 @@ class EntitySpec(ContractModel):
 
     @field_validator("fields")
     @classmethod
-    def check_reserved_field(cls, fields: dict[str, DomainField]) -> dict[str, DomainField]:
+    def check_reserved_field(
+        cls, fields: dict[str, DomainField]
+    ) -> dict[str, DomainField]:
         if "id" in fields:
             raise ValueError("field 'id' is reserved for the primary key")
         return fields
@@ -192,7 +216,10 @@ class DomainModel(ContractModel):
     def check_references(self) -> Self:
         for entity_name, entity in self.entities.items():
             for field_name, field in entity.fields.items():
-                if isinstance(field, ReferenceField) and field.target not in self.entities:
+                if (
+                    isinstance(field, ReferenceField)
+                    and field.target not in self.entities
+                ):
                     raise ValueError(
                         f"{entity_name}.{field_name} references unknown entity {field.target!r}"
                     )
@@ -203,11 +230,15 @@ class DomainModel(ContractModel):
         for entity_name, names in self.writable_fields.items():
             entity = self.entities.get(entity_name)
             if entity is None:
-                raise ValueError(f"Writable fields refer to unknown entity {entity_name!r}")
+                raise ValueError(
+                    f"Writable fields refer to unknown entity {entity_name!r}"
+                )
             for name in names:
                 field = entity.fields.get(name)
                 if field is None or field.type != "string":
-                    raise ValueError(f"Writable field {entity_name}.{name} must be a declared string field")
+                    raise ValueError(
+                        f"Writable field {entity_name}.{name} must be a declared string field"
+                    )
         return self
 
 
@@ -257,7 +288,9 @@ class ServicesSpec(ContractModel):
         for relationship in self.relationships:
             unknown = {relationship.source, relationship.target} - service_ids
             if unknown:
-                raise ValueError(f"relationship references unknown services {sorted(unknown)}")
+                raise ValueError(
+                    f"relationship references unknown services {sorted(unknown)}"
+                )
         return self
 
 
@@ -312,10 +345,17 @@ class ValidationReport(ContractModel):
 
 
 RunState = Literal["running", "succeeded", "failed"]
-WorldGenerationCheckpoint = Literal["services", "domain-model", "domain-tools", "runtime"]
+WorldGenerationCheckpoint = Literal[
+    "services", "domain-model", "domain-tools", "runtime"
+]
 GenerationStage = Literal[
-    "company_and_discovery", "company_discovery_and_domain", "services", "domain_model",
-    "domain_tools", "runtime", "writing_artifacts",
+    "company_and_discovery",
+    "company_discovery_and_domain",
+    "services",
+    "domain_model",
+    "domain_tools",
+    "runtime",
+    "writing_artifacts",
 ]
 
 
@@ -367,7 +407,9 @@ class WorldManifest(ContractModel):
     def check_permission_review(self) -> Self:
         if self.reviewed_permissions_revision is not None:
             if self.reviewed_permissions_revision != self.world_revision:
-                raise ValueError("Permission review revision must match the world revision")
+                raise ValueError(
+                    "Permission review revision must match the world revision"
+                )
             if self.status != "passed":
                 raise ValueError("Permission review requires passed runtime validation")
         return self
@@ -379,5 +421,7 @@ class WorldManifest(ContractModel):
             if any(char in path for char in "\\:\x00") or any(
                 part in ("", ".", "..") for part in path.split("/")
             ):
-                raise ValueError(f"expected a bundle-relative artifact path, got {path!r}")
+                raise ValueError(
+                    f"expected a bundle-relative artifact path, got {path!r}"
+                )
         return hashes

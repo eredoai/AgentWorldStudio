@@ -49,13 +49,15 @@ def _catalog(provider: AppProvider, config: ProvidersConfig) -> _ProviderCatalog
     available: dict[str, AppSpec] = {}
     for app in provider.list_apps():
         capabilities = app.capabilities
-        if all((
-            capabilities.custom_seeding,
-            capabilities.tool_execution,
-            capabilities.state_inspection,
-            capabilities.reset,
-            capabilities.session_isolation,
-        )):
+        if all(
+            (
+                capabilities.custom_seeding,
+                capabilities.tool_execution,
+                capabilities.state_inspection,
+                capabilities.reset,
+                capabilities.session_isolation,
+            )
+        ):
             available[app.app_id] = app
 
     choices: dict[str, list[AppSpec]] = {}
@@ -69,7 +71,9 @@ def _catalog(provider: AppProvider, config: ProvidersConfig) -> _ProviderCatalog
     return _ProviderCatalog(provider, choices)
 
 
-def discover_services(business: BusinessSpec, providers: ProvidersConfig) -> ServiceDiscovery:
+def discover_services(
+    business: BusinessSpec, providers: ProvidersConfig
+) -> ServiceDiscovery:
     """Select one available provider and resolve the app choices for its categories."""
     required = set(business.applications.required)
     preferred = set(business.applications.preferred)
@@ -80,13 +84,18 @@ def discover_services(business: BusinessSpec, providers: ProvidersConfig) -> Ser
         if settings.enabled and provider_id in installed
     ]
     candidates = [
-        catalog for catalog in catalogs if catalog.choices and required <= catalog.choices.keys()
+        catalog
+        for catalog in catalogs
+        if catalog.choices and required <= catalog.choices.keys()
     ]
     if not candidates:
-        available = ", ".join(
-            f"{catalog.provider.id} ({', '.join(sorted(catalog.choices)) or 'none'})"
-            for catalog in catalogs
-        ) or "none"
+        available = (
+            ", ".join(
+                f"{catalog.provider.id} ({', '.join(sorted(catalog.choices)) or 'none'})"
+                for catalog in catalogs
+            )
+            or "none"
+        )
         requested = ", ".join(sorted(required)) or "any application category"
         raise ValueError(
             f"No single enabled, available provider supplies the required application "
@@ -130,7 +139,9 @@ def discover_services(business: BusinessSpec, providers: ProvidersConfig) -> Ser
 
     selected = winners[0]
     ambiguous = sorted(
-        category for category in preferred if len(selected.choices.get(category, [])) > 1
+        category
+        for category in preferred
+        if len(selected.choices.get(category, [])) > 1
     )
     if ambiguous:
         raise ValueError(
@@ -138,7 +149,9 @@ def discover_services(business: BusinessSpec, providers: ProvidersConfig) -> Ser
             f"{', '.join(ambiguous)}. Set explicit application mappings in providers.yaml."
         )
     apps_by_category = {
-        category: apps[0] for category, apps in selected.choices.items() if len(apps) == 1
+        category: apps[0]
+        for category, apps in selected.choices.items()
+        if len(apps) == 1
     }
     if not apps_by_category:
         raise ValueError(
@@ -185,18 +198,26 @@ class _ServicesDraft(ContractModel):
         for relationship in self.relationships:
             unknown = {relationship.source, relationship.target} - ids
             if unknown:
-                raise ValueError(f"Relationship references unknown service IDs {sorted(unknown)}")
+                raise ValueError(
+                    f"Relationship references unknown service IDs {sorted(unknown)}"
+                )
 
         constraints = info.context
         if not isinstance(constraints, _PlanConstraints):
-            raise ValueError("Service plan validation requires the discovered categories")
+            raise ValueError(
+                "Service plan validation requires the discovered categories"
+            )
         categories = {service.category for service in self.services}
         unavailable = categories - constraints.available
         if unavailable:
-            raise ValueError(f"Unavailable application categories {sorted(unavailable)}")
+            raise ValueError(
+                f"Unavailable application categories {sorted(unavailable)}"
+            )
         missing = constraints.required - categories
         if missing:
-            raise ValueError(f"Missing required application categories {sorted(missing)}")
+            raise ValueError(
+                f"Missing required application categories {sorted(missing)}"
+            )
         return self
 
 
@@ -210,10 +231,12 @@ async def generate_services(
 ) -> PlannedServices:
     context: JsonObject = {
         "business": business.model_dump(
-            mode="json", include={"description", "industry", "business_activities", "applications"}
+            mode="json",
+            include={"description", "industry", "business_activities", "applications"},
         ),
         "company": company.model_dump(
-            mode="json", include={"name", "departments", "business_processes", "policies"}
+            mode="json",
+            include={"name", "departments", "business_processes", "policies"},
         ),
         "available_applications": [
             {

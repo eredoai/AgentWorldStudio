@@ -12,7 +12,13 @@ import streamlit as st
 from agent_world_foundry.dashboard import inspectors, panels, theme
 from agent_world_foundry.dashboard.artifacts import list_artifacts
 from agent_world_foundry.dashboard.loaders import Fleet, WorldView, load_fleet
-from agent_world_foundry.dashboard.summary import display_name, elapsed, format_duration, run_label, run_progress
+from agent_world_foundry.dashboard.summary import (
+    display_name,
+    elapsed,
+    format_duration,
+    run_label,
+    run_progress,
+)
 
 PAGES = {
     "Worlds": ":material/public:",
@@ -30,25 +36,34 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
     root = parser.parse_args(sys.argv[1:]).root.resolve()
-    st.set_page_config(page_title="AgentWorldFoundry", page_icon=":material/public:", layout="wide")
+    st.set_page_config(
+        page_title="AgentWorldFoundry", page_icon=":material/public:", layout="wide"
+    )
     theme.inject_css()
     st.logo(theme.WORDMARK, size="large", icon_image=":material/public:")
 
     with st.sidebar:
         st.caption("Worlds & evaluation workspace")
         page = st.radio(
-            "Workspace", list(PAGES),
-            format_func=lambda name: f"{PAGES[name]} {name}", label_visibility="collapsed",
-            key="workspace_page", on_change=_workspace_changed,
+            "Workspace",
+            list(PAGES),
+            format_func=lambda name: f"{PAGES[name]} {name}",
+            label_visibility="collapsed",
+            key="workspace_page",
+            on_change=_workspace_changed,
         )
         st.divider()
         with st.expander("Refresh settings"):
             live = st.toggle("Live updates", value=True)
-            seconds = st.selectbox("Refresh interval", [5, 10, 30], format_func=lambda value: f"{value}s")
+            seconds = st.selectbox(
+                "Refresh interval", [5, 10, 30], format_func=lambda value: f"{value}s"
+            )
         st.button("Refresh", icon=":material/refresh:", width="stretch")
         with st.expander("Workspace directory"):
             st.code(str(root), language=None, wrap_lines=True)
-            st.caption("Use --root outputs to inspect worlds, task plans, scenarios, and evaluations together.")
+            st.caption(
+                "Use --root outputs to inspect worlds, task plans, scenarios, and evaluations together."
+            )
         st.caption("Author inspection · Read-only")
 
     render = st.fragment(_render, run_every=seconds if live else None)
@@ -75,7 +90,9 @@ def _render(root: Path, page: str) -> None:
         panels.compare_page(fleet, root)
     else:
         st.title("Artifacts")
-        st.caption("Every saved file in this workspace, including manifests, schemas, seeds, and diagnostics")
+        st.caption(
+            "Every saved file in this workspace, including manifests, schemas, seeds, and diagnostics"
+        )
         inspectors.artifact_browser(artifacts, root, key="workspace")
     st.caption(f"Updated {now.astimezone():%H:%M:%S} · {root.name}")
 
@@ -100,7 +117,9 @@ def _worlds_page(fleet: Fleet, root: Path) -> None:
     st.title("Worlds")
     st.caption("Browse your worlds and open one to explore its full environment")
     search, validation = st.columns([3, 1])
-    query = search.text_input("Find a world", value=filters["q"], placeholder="Search world name or directory")
+    query = search.text_input(
+        "Find a world", value=filters["q"], placeholder="Search world name or directory"
+    )
     statuses = ["All", "passed", "unverified", "failed", "Needs inspection"]
     initial = filters["validation"] if filters["validation"] in statuses else "All"
     status = validation.selectbox("Validation", statuses, index=statuses.index(initial))
@@ -112,7 +131,10 @@ def _worlds_page(fleet: Fleet, root: Path) -> None:
         if world and world.manifest:
             state = world.manifest.status
         name = display_name(world) if world else path.name
-        if query.casefold() in f"{name} {path.relative_to(root)}".casefold() and status in ("All", state):
+        if (
+            query.casefold() in f"{name} {path.relative_to(root)}".casefold()
+            and status in ("All", state)
+        ):
             shown.append(path)
     st.caption(f"{len(shown)} of {len(paths)} worlds")
     if not shown:
@@ -132,9 +154,14 @@ def _worlds_page(fleet: Fleet, root: Path) -> None:
                 states.append((f"Runtime {state}", tone))
                 metadata.append(f"Revision {world.manifest.world_revision[:12]}")
                 if world.changed_artifacts:
-                    states.append((f"{len(world.changed_artifacts)} integrity issues", "red"))
+                    states.append(
+                        (f"{len(world.changed_artifacts)} integrity issues", "red")
+                    )
             if world.services:
-                metadata.append("Apps · " + ", ".join(service.app for service in world.services.services))
+                metadata.append(
+                    "Apps · "
+                    + ", ".join(service.app for service in world.services.services)
+                )
             if world.domain:
                 metadata.append(f"{len(world.domain.entities)} entities")
             if world.tools:
@@ -149,19 +176,32 @@ def _worlds_page(fleet: Fleet, root: Path) -> None:
             run = world.run
             duration = format_duration(elapsed(run, datetime.now(UTC)))
             progress = (
-                run_progress(run), f"{run.stage.replace('_', ' ')} · {duration}",
+                run_progress(run),
+                f"{run.stage.replace('_', ' ')} · {duration}",
                 theme.STATE_COLOR[run.state],
             )
         theme.world_card(
-            display_name(world) if world else path.name, relative, href, metadata, states, progress,
+            display_name(world) if world else path.name,
+            relative,
+            href,
+            metadata,
+            states,
+            progress,
         )
 
 
 def _world_detail(
-    path: Path, world: WorldView | None, fleet: Fleet, root: Path, filters: dict[str, str],
+    path: Path,
+    world: WorldView | None,
+    fleet: Fleet,
+    root: Path,
+    filters: dict[str, str],
 ) -> None:
     back = "?" + urlencode(filters)
-    st.markdown(f'<a class="back-link" href="{escape(back, quote=True)}" target="_self">← Back to worlds</a>', unsafe_allow_html=True)
+    st.markdown(
+        f'<a class="back-link" href="{escape(back, quote=True)}" target="_self">← Back to worlds</a>',
+        unsafe_allow_html=True,
+    )
     if world is None and path not in fleet.unreadable:
         st.title("World unavailable")
         st.info("This world is no longer in the workspace.")
@@ -180,8 +220,19 @@ def _world_detail(
         else:
             panels.generation_progress(world, datetime.now(UTC))
     view = st.segmented_control(
-        "World view", ["Overview", "Company", "Applications", "Schema", "Tools", "Validation", "Files"],
-        default="Overview", key=f"world_view_{path}", label_visibility="collapsed",
+        "World view",
+        [
+            "Overview",
+            "Company",
+            "Applications",
+            "Schema",
+            "Tools",
+            "Validation",
+            "Files",
+        ],
+        default="Overview",
+        key=f"world_view_{path}",
+        label_visibility="collapsed",
     )
     match view:
         case "Company":

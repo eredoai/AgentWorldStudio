@@ -55,7 +55,9 @@ def _serialize_entity_requirement(entity: EntityRequirement) -> str | dict[str, 
 
 EntityInput = Annotated[
     EntityRequirement,
-    BeforeValidator(_parse_entity_requirement, json_schema_input_type=str | dict[str, str]),
+    BeforeValidator(
+        _parse_entity_requirement, json_schema_input_type=str | dict[str, str]
+    ),
     PlainSerializer(_serialize_entity_requirement),
 ]
 
@@ -72,7 +74,9 @@ class BusinessSpec(ContractModel):
     business_activities: list[NonBlankText] = Field(default_factory=list)
     entities: list[EntityInput] | None = None
     policies: list[PolicySpec] = Field(default_factory=list)
-    applications: ApplicationRequirements = Field(default_factory=ApplicationRequirements)
+    applications: ApplicationRequirements = Field(
+        default_factory=ApplicationRequirements
+    )
     scale: ScaleSpec | None = None
 
     @field_validator("entities")
@@ -80,7 +84,9 @@ class BusinessSpec(ContractModel):
     def unique_entities(
         cls, entities: list[EntityRequirement] | None
     ) -> list[EntityRequirement] | None:
-        if entities is not None and len({entity.name for entity in entities}) != len(entities):
+        if entities is not None and len({entity.name for entity in entities}) != len(
+            entities
+        ):
             raise ValueError("entity names must be unique")
         return entities
 
@@ -104,7 +110,9 @@ class ApplicationMapping(ContractModel):
 
 class ProvidersConfig(ContractModel):
     providers: dict[CatalogId, ProviderSettings]
-    application_mapping: dict[CatalogId, ApplicationMapping] = Field(default_factory=dict)
+    application_mapping: dict[CatalogId, ApplicationMapping] = Field(
+        default_factory=dict
+    )
 
     @model_validator(mode="after")
     def check_mapping_providers(self) -> Self:

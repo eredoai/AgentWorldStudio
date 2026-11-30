@@ -17,7 +17,9 @@ from .loaders import WorldView
 
 RunLabel = Literal["running", "succeeded", "failed", "no status"]
 StepState = Literal["done", "active", "failed", "pending", "skipped"]
-ArtifactRowState = Literal["ok", "changed", "missing", "not hashed", "not generated yet"]
+ArtifactRowState = Literal[
+    "ok", "changed", "missing", "not hashed", "not generated yet"
+]
 
 VIOLET = "#8B5CF6"
 BLUE = "#3B82F6"
@@ -38,7 +40,14 @@ CATEGORY_PALETTE = (
     ("gray", SLATE),
 )
 
-STEP_LABELS = ("Company", "Services", "Domain model", "Business tools", "Runtime", "Artifacts")
+STEP_LABELS = (
+    "Company",
+    "Services",
+    "Domain model",
+    "Business tools",
+    "Runtime",
+    "Artifacts",
+)
 _STAGE_STEP: dict[GenerationStage, int] = {
     "company_and_discovery": 0,
     "company_discovery_and_domain": 0,
@@ -98,11 +107,19 @@ def display_name(world: WorldView) -> str:
 def stage_steps(run: RunStatus, files: tuple[str, ...]) -> list[StageStep]:
     """Place a run on the generation steps for the artifacts it produces."""
     current = _STAGE_STEP[run.stage]
-    optional_artifacts = {2: "domain_model.json", 3: "domain_tools.jsonl", 4: "tools.json"}
+    optional_artifacts = {
+        2: "domain_model.json",
+        3: "domain_tools.jsonl",
+        4: "tools.json",
+    }
     steps = []
     for index, label in enumerate(STEP_LABELS):
         passed = run.state == "succeeded" or index < current
-        if passed and index in optional_artifacts and optional_artifacts[index] not in files:
+        if (
+            passed
+            and index in optional_artifacts
+            and optional_artifacts[index] not in files
+        ):
             state: StepState = "skipped"
         elif passed:
             state = "done"
@@ -161,7 +178,9 @@ def artifact_rows(world: WorldView) -> list[ArtifactRow]:
             state = "not generated yet"
         rows.append(ArtifactRow(name, state))
     rows.extend(
-        ArtifactRow(name, "not hashed") for name in world.files if name not in EXPECTED_ARTIFACTS
+        ArtifactRow(name, "not hashed")
+        for name in world.files
+        if name not in EXPECTED_ARTIFACTS
     )
     return rows
 
@@ -175,7 +194,11 @@ def category_colors(categories: Iterable[str]) -> dict[str, tuple[str, str]]:
 
 
 def company_graph_dot(company: CompanySpec) -> str:
-    lines = [*_graph_header(), *_node_style(), f'edge [color="{SLATE}" arrowhead=none];']
+    lines = [
+        *_graph_header(),
+        *_node_style(),
+        f'edge [color="{SLATE}" arrowhead=none];',
+    ]
     for department in company.departments:
         node = _quote(f"department:{department.id}")
         lines.append(f'{node} [label={_quote(department.name)} fillcolor="{VIOLET}"];')
@@ -184,7 +207,8 @@ def company_graph_dot(company: CompanySpec) -> str:
         label = _quote(process.id.replace("_", " "))
         lines.append(f'{node} [label={label} fillcolor="{TEAL}"];')
         lines.extend(
-            f'{_quote(f"department:{department}")} -> {node};' for department in process.departments
+            f"{_quote(f'department:{department}')} -> {node};"
+            for department in process.departments
         )
     lines.append("}")
     return "\n".join(lines)
@@ -207,7 +231,11 @@ def services_graph_dot(services: ServicesSpec) -> str:
 
 
 def domain_graph_dot(domain: DomainModel) -> str:
-    lines = [*_graph_header(), *_node_style(), f'edge [color="{SLATE}" fontcolor="{SLATE}"];']
+    lines = [
+        *_graph_header(),
+        *_node_style(),
+        f'edge [color="{SLATE}" fontcolor="{SLATE}"];',
+    ]
     for name in domain.entities:
         lines.append(f'{_quote(name)} [label={_quote(name)} fillcolor="{SKY}"];')
     for name, entity in domain.entities.items():

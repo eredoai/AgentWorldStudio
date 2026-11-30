@@ -15,14 +15,20 @@ from .world import WorldDefinition, load_world
 
 
 def create_server(session: WorldSession) -> Server:
-    async def list_tools(_, _params: types.PaginatedRequestParams | None) -> types.ListToolsResult:
-        return types.ListToolsResult(tools=[
-            types.Tool(
-                name=tool.id, description=tool.description,
-                input_schema=tool.parameters, output_schema=tool.returns,
-            )
-            for tool in session.tools()
-        ])
+    async def list_tools(
+        _, _params: types.PaginatedRequestParams | None
+    ) -> types.ListToolsResult:
+        return types.ListToolsResult(
+            tools=[
+                types.Tool(
+                    name=tool.id,
+                    description=tool.description,
+                    input_schema=tool.parameters,
+                    output_schema=tool.returns,
+                )
+                for tool in session.tools()
+            ]
+        )
 
     async def call_tool(_, params: types.CallToolRequestParams) -> types.CallToolResult:
         result = session.execute(params.name, params.arguments or {})
@@ -30,14 +36,25 @@ def create_server(session: WorldSession) -> Server:
             if result.error.code == "unknown_tool":
                 raise MCPError(types.INVALID_PARAMS, result.error.message)
             return types.CallToolResult(
-                is_error=True, content=[types.TextContent(type="text", text=result.error.model_dump_json())],
+                is_error=True,
+                content=[
+                    types.TextContent(type="text", text=result.error.model_dump_json())
+                ],
             )
         return types.CallToolResult(
-            content=[types.TextContent(type="text", text=json.dumps(result.payload, ensure_ascii=False))],
-            structured_content=result.payload if isinstance(result.payload, dict) else None,
+            content=[
+                types.TextContent(
+                    type="text", text=json.dumps(result.payload, ensure_ascii=False)
+                )
+            ],
+            structured_content=result.payload
+            if isinstance(result.payload, dict)
+            else None,
         )
 
-    return Server("agent-world-foundry", on_list_tools=list_tools, on_call_tool=call_tool)
+    return Server(
+        "agent-world-foundry", on_list_tools=list_tools, on_call_tool=call_tool
+    )
 
 
 async def serve_stdio(world: WorldDefinition) -> None:
@@ -49,7 +66,9 @@ async def serve_stdio(world: WorldDefinition) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--world", required=True, type=Path, help="Path to the world bundle")
+    parser.add_argument(
+        "--world", required=True, type=Path, help="Path to the world bundle"
+    )
     args = parser.parse_args()
     asyncio.run(serve_stdio(load_world(args.world)))
 

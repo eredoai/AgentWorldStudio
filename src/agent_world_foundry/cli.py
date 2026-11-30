@@ -54,7 +54,9 @@ def _generate_world(args: argparse.Namespace) -> JsonValue:
     except ModuleNotFoundError as error:
         if error.name not in {"httpx", "jinja2"}:
             raise
-        raise ValueError("Install generation support with uv run --extra generation") from error
+        raise ValueError(
+            "Install generation support with uv run --extra generation"
+        ) from error
 
     path = asyncio.run(
         generate_world(
@@ -76,7 +78,10 @@ def _dashboard(args: argparse.Namespace) -> JsonValue:
     os.execv(
         sys.executable,
         [
-            sys.executable, "-m", "streamlit", "run",
+            sys.executable,
+            "-m",
+            "streamlit",
+            "run",
             # Headless skips Streamlit's first-run email prompt. Bind locally only.
             "--server.headless=true",
             "--server.address=localhost",
@@ -86,14 +91,20 @@ def _dashboard(args: argparse.Namespace) -> JsonValue:
             "--theme.backgroundColor=#0B1120",
             "--theme.secondaryBackgroundColor=#141E30",
             "--theme.textColor=#E2E8F0",
-            str(app), "--", "--root", str(root),
+            str(app),
+            "--",
+            "--root",
+            str(root),
         ],
     )
 
 
 def _approve_permissions(args: argparse.Namespace) -> JsonValue:
     manifest = approve_world_permissions(args.world, args.revision)
-    return {"world": str(args.world), "reviewed_permissions_revision": manifest.reviewed_permissions_revision}
+    return {
+        "world": str(args.world),
+        "reviewed_permissions_revision": manifest.reviewed_permissions_revision,
+    }
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -102,7 +113,9 @@ def main(argv: list[str] | None = None) -> None:
 
     providers = commands.add_parser("providers", help="Discover registered providers")
     provider_commands = providers.add_subparsers(required=True)
-    list_providers_command = provider_commands.add_parser("list", help="Show provider availability")
+    list_providers_command = provider_commands.add_parser(
+        "list", help="Show provider availability"
+    )
     list_providers_command.set_defaults(run=_list_providers)
 
     apps = commands.add_parser("apps", help="Discover apps and native tools")
@@ -110,27 +123,44 @@ def main(argv: list[str] | None = None) -> None:
     list_apps = app_commands.add_parser("list", help="List available apps")
     list_apps.add_argument("--provider", help="Filter apps to one provider")
     list_apps.set_defaults(run=_list_apps)
-    inspect_app = app_commands.add_parser("inspect", help="Show app tools and seed schema")
+    inspect_app = app_commands.add_parser(
+        "inspect", help="Show app tools and seed schema"
+    )
     inspect_app.add_argument("app", help="Provider app ID")
     inspect_app.add_argument("--provider", required=True, help="Provider ID")
     inspect_app.set_defaults(run=_inspect_app)
 
-    generate = commands.add_parser("generate-world", help="Generate a world through a checkpoint")
+    generate = commands.add_parser(
+        "generate-world", help="Generate a world through a checkpoint"
+    )
     generate.add_argument("--business", required=True, help="Business YAML file")
     generate.add_argument("--providers", required=True, help="Provider YAML file")
     generate.add_argument("--config", help="Generation YAML file")
     generate.add_argument("--output", help="New directory for generated artifacts")
     generate.add_argument(
-        "--until", choices=get_args(WorldGenerationCheckpoint), required=True, help="Generation checkpoint"
+        "--until",
+        choices=get_args(WorldGenerationCheckpoint),
+        required=True,
+        help="Generation checkpoint",
     )
     generate.set_defaults(run=_generate_world)
 
-    approve = commands.add_parser("approve-permissions", help="Record permission review for a world revision")
-    approve.add_argument("--world", type=Path, required=True, help="Path to the world bundle")
-    approve.add_argument("--revision", required=True, help="Exact world revision whose permissions were reviewed")
+    approve = commands.add_parser(
+        "approve-permissions", help="Record permission review for a world revision"
+    )
+    approve.add_argument(
+        "--world", type=Path, required=True, help="Path to the world bundle"
+    )
+    approve.add_argument(
+        "--revision",
+        required=True,
+        help="Exact world revision whose permissions were reviewed",
+    )
     approve.set_defaults(run=_approve_permissions)
 
-    dashboard = commands.add_parser("dashboard", help="Open the read-only world and evaluation workspace")
+    dashboard = commands.add_parser(
+        "dashboard", help="Open the read-only world and evaluation workspace"
+    )
     dashboard.add_argument(
         "--root",
         type=Path,

@@ -4,7 +4,12 @@ import json
 import pytest
 from pydantic import ValidationInfo, field_validator
 
-from agent_world_foundry.models import ContractModel, DomainModel, DomainToolDefinition, ModelSettings
+from agent_world_foundry.models import (
+    ContractModel,
+    DomainModel,
+    DomainToolDefinition,
+    ModelSettings,
+)
 
 
 @pytest.fixture
@@ -42,7 +47,9 @@ def test_structured_response_repairs_invalid_json_and_unavailable_category(
         assert str(request.url) == "https://model.example.test/v1/chat/completions"
         assert request.headers["Authorization"] == "Bearer test-key"
         requests.append(json.loads(request.content))
-        return httpx.Response(200, json={"choices": [{"message": {"content": next(responses)}}]})
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": next(responses)}}]}
+        )
 
     async def generate() -> ServiceResponse:
         async with httpx.AsyncClient(transport=httpx.MockTransport(complete)) as client:
@@ -61,7 +68,9 @@ def test_structured_response_repairs_invalid_json_and_unavailable_category(
     assert "category is unavailable" in requests[-1]["messages"][-1]["content"]
 
 
-def test_domain_tool_generation_repairs_missing_write_coverage(model_settings: ModelSettings) -> None:
+def test_domain_tool_generation_repairs_missing_write_coverage(
+    model_settings: ModelSettings,
+) -> None:
     httpx = pytest.importorskip("httpx")
     pytest.importorskip("jinja2")
 
@@ -69,16 +78,25 @@ def test_domain_tool_generation_repairs_missing_write_coverage(model_settings: M
     from agent_world_foundry.llm.client import OpenAICompatibleGenerator
 
     fields = ["handling_note", "contact_note"]
-    domain = DomainModel.model_validate({
-        "entities": {"returns": {"fields": {
-            field: {"type": "string", "required": False} for field in fields
-        }}},
-        "writable_fields": {"returns": fields},
-    })
+    domain = DomainModel.model_validate(
+        {
+            "entities": {
+                "returns": {
+                    "fields": {
+                        field: {"type": "string", "required": False} for field in fields
+                    }
+                }
+            },
+            "writable_fields": {"returns": fields},
+        }
+    )
     handling, contact = [
         {
-            "id": f"returns.update_{field}", "entity": "returns", "operation": "update",
-            "read_fields": ["id", "contact_note"], "write_fields": [field],
+            "id": f"returns.update_{field}",
+            "entity": "returns",
+            "operation": "update",
+            "read_fields": ["id", "contact_note"],
+            "write_fields": [field],
         }
         for field in fields
     ]
@@ -88,15 +106,22 @@ def test_domain_tool_generation_repairs_missing_write_coverage(model_settings: M
     def complete(request: httpx.Request) -> httpx.Response:
         requests.append(json.loads(request.content))
         content = json.dumps(next(responses))
-        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": content}}]}
+        )
 
     async def generate() -> tuple[list[DomainToolDefinition], str]:
         async with httpx.AsyncClient(transport=httpx.MockTransport(complete)) as client:
             return await generate_domain_tools(
-                domain=domain, settings=model_settings, generator=OpenAICompatibleGenerator(client),
+                domain=domain,
+                settings=model_settings,
+                generator=OpenAICompatibleGenerator(client),
             )
 
     definitions, _ = asyncio.run(generate())
-    assert [tool.write_fields for tool in definitions] == [["handling_note"], ["contact_note"]]
+    assert [tool.write_fields for tool in definitions] == [
+        ["handling_note"],
+        ["contact_note"],
+    ]
     assert len(requests) == 2
     assert "returns.contact_note" in requests[-1]["messages"][-1]["content"]
