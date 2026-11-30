@@ -192,7 +192,7 @@ class Env0Provider:
         app_ids = [service.app for service in services]
         baseline = seed_model(app_ids).model_validate(seed).model_dump(mode="json")
         with ExitStack() as ownership:
-            root = Path(ownership.enter_context(TemporaryDirectory(prefix="awf-env0-")))
+            root = Path(ownership.enter_context(TemporaryDirectory(prefix="env0-")))
             clients = {
                 app_id: _start_app(ownership, root / app_id, app_id, snapshot)
                 for app_id, snapshot in baseline.items()
@@ -221,7 +221,7 @@ def _start_app(
             [
                 sys.executable,
                 "-m",
-                "agent_world_foundry.app_providers.env0_server",
+                "agent_world_studio.app_providers.env0_server",
                 app_id,
                 str(root),
             ],

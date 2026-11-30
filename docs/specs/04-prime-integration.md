@@ -1,6 +1,6 @@
 # Stage 04 — Prime Verifiers V1 and Prime-RL Integration
 
-**Project:** AgentWorldFoundry | **Prerequisite:** Validated Stage 03 evaluation bundle | **Output:** Independently installable taskset adapter and reproducible evaluation/training-side rollout evidence
+**Project:** Agent World Studio | **Prerequisite:** Validated Stage 03 evaluation bundle | **Output:** Independently installable taskset adapter and reproducible evaluation/training-side rollout evidence
 
 ## 1. Objective and scope
 
@@ -32,13 +32,13 @@ Write `docs/prime_integration.md` with confirmed interfaces, source paths, comma
 ## 3. Package boundary
 
 ```text
-agent-world-foundry/
-  src/agent_world_foundry/          # reusable runtime, verification and generation
+agent-world-studio/
+  src/agent_world_studio/          # reusable runtime, verification and generation
   environments/
-    awf_taskset/
+    agent_world_studio_taskset/
       pyproject.toml
       README.md
-      awf_taskset/
+      agent_world_studio_taskset/
         __init__.py                # verified taskset entry point
         taskset.py                 # config, discovery and task construction
         task.py                    # lifecycle and reward hooks if needed
@@ -49,19 +49,19 @@ agent-world-foundry/
   outputs/                         # ignored; never package generated worlds into source
 ```
 
-Create files only when the pinned API requires them. Add `awf-taskset` as a separately installable workspace package. Its dependencies are the AWF runtime/verification package or extra, compatible provider adapter dependencies, and Verifiers V1. Prime-RL is a separate integration/development dependency; consumers running only evaluation must not install the trainer. The root generation package does not depend on Prime. Ensure the runtime import path works with generation extras and model credentials absent.
+Create files only when the pinned API requires them. Add `agent-world-studio-taskset` as a separately installable workspace package. Its dependencies are the Agent World Studio runtime/verification package or extra, compatible provider adapter dependencies, and Verifiers V1. Prime-RL is a separate integration/development dependency; consumers running only evaluation must not install the trainer. The root generation package does not depend on Prime. Ensure the runtime import path works with generation extras and model credentials absent.
 
 The adapter contains no application business rules, native seeding implementation, LLM generation prompts, or duplicated verifier logic. It loads the bundle and translates between Prime's interfaces and the existing runtime.
 
 ## 4. Data flow and lifecycle
 
 ```text
-Prime configuration → AWF taskset loads immutable bundle index
+Prime configuration → Agent World Studio taskset loads immutable bundle index
        → select scenario → create unique rollout identity
        → worker opens isolated SQLite and provider state for the scenario
        → expose approved named tools and schemas to the selected harness
-       → Prime agent loop calls tools → AWF routes and executes
-       → privileged capture of final inspection state → AWF verifier
+       → Prime agent loop calls tools → Agent World Studio routes and executes
+       → privileged capture of final inspection state → Agent World Studio verifier
        → map deterministic score and diagnostics to Prime trace
        → close owned resources (also on failures)
 ```
@@ -82,7 +82,7 @@ num_rollouts = 2
 output_dir = "outputs/evaluations/atlas-logistics/model-a"
 
 [env.taskset]
-id = "awf-taskset"
+id = "agent-world-studio-taskset"
 world_path = "outputs/bundles/atlas_logistics-v1"
 
 [env.agent.harness]
@@ -98,7 +98,7 @@ uv run vf-eval @ configs/evaluation/model-a.toml --no-push
 uv run vf-eval @ configs/evaluation/model-b.toml --no-push
 ```
 
-Resolve `world_path` against a documented location at load time. Prefer a bundle path or content-addressed asset identifier that can be resolved in each trusted worker. Never rely on the generation working directory or blindly send a client-only local path to remote workers. Select tasks with Prime's native selection support; do not reimplement filtering when the pinned framework provides it. The two configs use identical bundle revision, scenario set, scoring and limits; only the intended comparison variable changes (model or harness). Store Prime-native traces and config plus recorded AWF bundle/provider versions. Keep credentials in environment variables and use local results by default.
+Resolve `world_path` against a documented location at load time. Prefer a bundle path or content-addressed asset identifier that can be resolved in each trusted worker. Never rely on the generation working directory or blindly send a client-only local path to remote workers. Select tasks with Prime's native selection support; do not reimplement filtering when the pinned framework provides it. The two configs use identical bundle revision, scenario set, scoring and limits; only the intended comparison variable changes (model or harness). Store Prime-native traces and config plus recorded Agent World Studio bundle/provider versions. Keep credentials in environment variables and use local results by default.
 
 ## 6. Prime-RL rollout compatibility
 
@@ -106,8 +106,8 @@ Reuse the same taskset package. Do not implement a second Prime-RL-specific envi
 
 ```toml
 [[orchestrator.train.source]]
-name = "awf-train-fixture"
-env.taskset.id = "awf-taskset"
+name = "agent-world-studio-train-fixture"
+env.taskset.id = "agent-world-studio-taskset"
 env.taskset.world_path = "outputs/bundles/atlas_logistics-v1"
 env.agent.harness.id = "<verified-harness-id>"
 env.agent.runtime.type = "<verified-runtime-type>"
@@ -120,7 +120,7 @@ This is an illustrative fragment, not a complete runnable training configuration
 | Checkpoint | Deliverable | Evidence |
 |---|---|---|
 | P0 | Pinned upstream compatibility report and minimal upstream smoke run | Actual commands, source/API links, working taskset and tool lifecycle evidence. |
-| P1 | Installable `awf-taskset`, bundle loader and typed configuration | Task discovery and selection work; wrong path, incompatible bundle and corrupt assets fail clearly. |
+| P1 | Installable `agent-world-studio-taskset`, bundle loader and typed configuration | Task discovery and selection work; wrong path, incompatible bundle and corrupt assets fail clearly. |
 | P2 | Per-rollout setup, tool bridge, reward and teardown | The harness exposes the approved named tools and schemas. Known-good behavior scores 1, wrong or no-op behavior scores 0, and the trace agrees with the standalone verifier. |
 | P3 | Local Prime V1 evaluation, two agent/model configs | Same immutable scenario IDs evaluated; saved traces and scores; no generation dependencies. |
 | P4 | Concurrency and failure tests | At least two simultaneous episodes on same scenario isolated; cleanup proven for timeout and tool failure; no private data accessible. |

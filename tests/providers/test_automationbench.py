@@ -5,15 +5,15 @@ from typing import NoReturn
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from agent_world_foundry.app_providers import get_provider
-from agent_world_foundry.app_providers.contracts import (
+from agent_world_studio.app_providers import get_provider
+from agent_world_studio.app_providers.contracts import (
     AppProvider,
     ProviderSession,
     ProviderSessionClosed,
     ToolFailure,
     ToolSuccess,
 )
-from agent_world_foundry.models import JsonObject, ResolvedProviderConfig, ServiceSpec
+from agent_world_studio.models import JsonObject, ResolvedProviderConfig, ServiceSpec
 
 pytestmark = pytest.mark.provider
 if find_spec("automationbench") is None:
@@ -215,7 +215,7 @@ def test_session_allocates_and_exposes_only_selected_apps(
     services: list[ServiceSpec],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from agent_world_foundry.app_providers.automationbench import WorldState
+    from agent_world_studio.app_providers.automationbench import WorldState
 
     def fail_on_hubspot_startup(*args: object, **kwargs: object) -> NoReturn:
         pytest.fail("HubSpot state was constructed for a Gmail and Slack session")

@@ -230,7 +230,7 @@ async def _generate(
         name: sha256((output / name).read_bytes()).hexdigest()
         for name in artifact_names
     }
-    installed_version = version("agent-world-foundry")
+    installed_version = version("agent-world-studio")
     _write_json(
         output / "manifest.json",
         WorldManifest(

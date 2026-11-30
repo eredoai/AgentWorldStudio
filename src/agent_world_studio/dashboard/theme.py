@@ -91,7 +91,7 @@ STATUS_TONES = {
 WORDMARK = """<svg xmlns="http://www.w3.org/2000/svg" width="185" height="32" viewBox="0 0 185 32">
 <rect x="0" y="6" width="3" height="20" rx="1" fill="#38BDF8"/>
 <text x="11" y="21" fill="#F1F5F9" font-family="Arial, sans-serif"
-font-size="15" font-weight="700">AgentWorldFoundry</text>
+font-size="15" font-weight="700">Agent World Studio</text>
 </svg>"""
 
 _CSS = """

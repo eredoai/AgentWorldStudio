@@ -8,9 +8,9 @@ import pytest
 import yaml
 from pydantic import BaseModel, JsonValue
 
-from agent_world_foundry import load_world
-from agent_world_foundry.config import parse_world_config
-from agent_world_foundry.models import (
+from agent_world_studio import load_world
+from agent_world_studio.config import parse_world_config
+from agent_world_studio.models import (
     CompanyProfile,
     CompanySpec,
     DomainModel,
@@ -29,8 +29,8 @@ if any(find_spec(module) is None for module in ("automationbench", "httpx", "jin
         "Install the automationbench and generation extras", allow_module_level=True
     )
 
-from agent_world_foundry.pipeline import generate_world
-from agent_world_foundry.runtime.domain_tools import (
+from agent_world_studio.pipeline import generate_world
+from agent_world_studio.runtime.domain_tools import (
     DomainToolRegistry,
     load_domain_tool_definitions,
 )

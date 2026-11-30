@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from agent_world_foundry.models import (
+from agent_world_studio.models import (
     CompanySpec,
     ContractModel,
     DomainModel,
@@ -15,7 +15,7 @@ from agent_world_foundry.models import (
     ValidationReport,
     WorldManifest,
 )
-from agent_world_foundry.runtime.domain_tools import load_domain_tool_definitions
+from agent_world_studio.runtime.domain_tools import load_domain_tool_definitions
 
 
 def test_world_fixture_matches_artifact_contracts(atlas_world_dir: Path) -> None:

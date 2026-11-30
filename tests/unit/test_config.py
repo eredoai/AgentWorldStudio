@@ -5,12 +5,12 @@ import pytest
 from pydantic import ValidationError
 from yaml.constructor import ConstructorError
 
-from agent_world_foundry.config import (
+from agent_world_studio.config import (
     BusinessSpec,
     ProviderSettings,
     parse_world_config,
 )
-from agent_world_foundry.models import GenerationConfig
+from agent_world_studio.models import GenerationConfig
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 BRIEF = {"name": "Atlas", "description": "Freight forwarding."}

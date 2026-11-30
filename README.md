@@ -1,13 +1,13 @@
-# AgentWorldFoundry
+# Agent World Studio
 
-AgentWorldFoundry turns business briefs into reusable environments for evaluating agents. A world bundles a business schema, simulated apps, and tools that agents can call over MCP.
+Agent World Studio turns business briefs into reusable environments for evaluating agents. A world bundles a business schema, simulated apps, and tools that agents can call over MCP.
 
 ## Try the example
 
 Install `uv` and run these commands from the repository root. The project uses Python 3.13 and requires SQLite 3.37 or newer for the world runtime.
 
 ```sh
-uv run --locked --extra dashboard awf dashboard --root tests/fixtures/worlds
+uv run --locked --extra dashboard agws dashboard --root tests/fixtures/worlds
 ```
 
 Open the URL printed in the terminal and select Atlas Logistics.
@@ -17,7 +17,7 @@ Open the URL printed in the terminal and select Atlas Logistics.
 Set `generation.models.default.model` and `generation.models.default.base_url` for an OpenAI-compatible endpoint that supports Chat Completions JSON mode. Export the endpoint's API key as `GENERATION_API_KEY`. [Atlas Logistics config](configs/examples/logistics.yaml)
 
 ```sh
-uv run --locked --extra generation --extra automationbench awf generate-world \
+uv run --locked --extra generation --extra automationbench agws generate-world \
   --business configs/examples/logistics.yaml
 ```
 
@@ -27,7 +27,7 @@ Configure your MCP client to launch this stdio command with the repository root 
 
 ```sh
 uv run --locked --extra automationbench --extra runtime \
-  python -m agent_world_foundry.runtime.server --world outputs/worlds/atlas_logistics
+  python -m agent_world_studio.runtime.server --world outputs/worlds/atlas_logistics
 ```
 
 ## Development

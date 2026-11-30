@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_world_foundry.models import DomainModel
-from agent_world_foundry.runtime.domain_store import create_domain_store
+from agent_world_studio.models import DomainModel
+from agent_world_studio.runtime.domain_store import create_domain_store
 
 
 def test_fixture_tables_enforce_references_and_unique_ids(

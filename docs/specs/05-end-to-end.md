@@ -1,6 +1,6 @@
 # Stage 05 — End-to-End Generation and Evaluation
 
-**Project:** AgentWorldFoundry | **Prerequisites:** Stages 01–04 (record approved scope reductions) | **Output:** Reproducible developer/user workflow and release-quality MVP evidence
+**Project:** Agent World Studio | **Prerequisites:** Stages 01–04 (record approved scope reductions) | **Output:** Reproducible developer/user workflow and release-quality MVP evidence
 
 ## 1. Objective
 
@@ -54,15 +54,15 @@ scenarios:
 Set optional model overrides for `tasks`, `state`, and `verifiers` under `generation.models`. Document defaults for optional settings and report missing required provider or model credentials. Store the API key environment variable name and read the credential at runtime. Enable Data Designer only if Stage 03 accepts it. Report unsupported backend and model selections.
 
 ```bash
-uv run awf generate --business world.yaml \
+uv run agws generate --business world.yaml \
   --output outputs/bundles/atlas-logistics
-uv run awf validate --bundle outputs/bundles/atlas-logistics
-uv run awf inspect --bundle outputs/bundles/atlas-logistics
+uv run agws validate --bundle outputs/bundles/atlas-logistics
+uv run agws inspect --bundle outputs/bundles/atlas-logistics
 uv run vf-eval @ configs/evaluation/atlas-logistics.toml --no-push
 ```
 
 ```python
-from agent_world_foundry import generate, load_bundle
+from agent_world_studio import generate, load_bundle
 
 path = generate(
     config="world.yaml",
@@ -71,7 +71,7 @@ path = generate(
 bundle = load_bundle(path)
 ```
 
-Keep the earlier commands (`generate-world`, `generate-tasks`, `generate-scenarios`) as independent steps. `generate` calls those same functions. Keep `vf-eval` and Prime-RL as evaluation and training entry points. An optional `awf serve` wrapper can launch the shared MCP implementation.
+Keep the earlier commands (`generate-world`, `generate-tasks`, `generate-scenarios`) as independent steps. `generate` calls those same functions. Keep `vf-eval` and Prime-RL as evaluation and training entry points. An optional `agws serve` wrapper can launch the shared MCP implementation.
 
 ## 3. Artifact organization and pipeline ownership
 
@@ -93,12 +93,12 @@ The installed runtime loads the published bundle and compatible providers. Each 
 ## 4. Repository and distribution
 
 ```text
-agent-world-foundry/
+agent-world-studio/
   pyproject.toml
   uv.lock
   README.md
   AGENTS.md
-  src/agent_world_foundry/
+  src/agent_world_studio/
     config.py
     models.py
     cli.py
@@ -121,7 +121,7 @@ agent-world-foundry/
     verification/
     runtime/
       server.py
-  environments/awf_taskset/         # independently installable Prime adapter
+  environments/agent_world_studio_taskset/         # independently installable Prime adapter
   configs/
     examples/
     evaluation/
@@ -159,8 +159,8 @@ Record the attempted/accepted scenario counts, failure causes, family and capabi
 ## 7. Final acceptance gate
 
 - A fresh developer can follow documented install commands and run a world generation example. A separate user can install only the evaluation dependencies and load the resulting bundle without model generation access.
-- Each independent command can run using saved inputs; `awf generate` produces the same artifact contract as manual staged execution (byte-identical LLM generation is not required).
-- At least one world uses both a real simulator and the AWF business store end to end. Verify independent rollouts of the same scenario and meet the Stage 01 second-domain and provider portability targets or report approved deviations.
+- Each independent command can run using saved inputs; `agws generate` produces the same artifact contract as manual staged execution (byte-identical LLM generation is not required).
+- At least one world uses both a real simulator and the Agent World Studio business store end to end. Verify independent rollouts of the same scenario and meet the Stage 01 second-domain and provider portability targets or report approved deviations.
 - Every accepted scenario has evidence of solvability, negative verifier tests and correct reset/initialization from Stage 03. No verifier-only ground truth exposed to the solver.
 - Prime eval saves scores/traces for at least three validated scenarios. Controlled successful and failing trajectories agree with the standalone verifier; two configurations can evaluate the same immutable bundle. Report any unverified live model/harness configurations and Prime-RL compatibility separately.
 - All required tests pass; external dependencies, credentials and hardware requirements are documented. No upstream limitation or incomplete stage is reported as success. No LLM calls are necessary to reload, execute or score a published bundle.

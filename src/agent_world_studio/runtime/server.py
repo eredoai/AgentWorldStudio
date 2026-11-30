@@ -53,7 +53,7 @@ def create_server(session: WorldSession) -> Server:
         )
 
     return Server(
-        "agent-world-foundry", on_list_tools=list_tools, on_call_tool=call_tool
+        "agent-world-studio", on_list_tools=list_tools, on_call_tool=call_tool
     )
 
 

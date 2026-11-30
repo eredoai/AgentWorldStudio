@@ -27,7 +27,7 @@ def _list_apps(args: argparse.Namespace) -> JsonValue:
     )
     if not provider_ids:
         raise ProviderUnavailable(
-            "no provider is installed. Run awf providers list to see registered providers"
+            "no provider is installed. Run agws providers list to see registered providers"
         )
     return [
         app.model_dump(mode="json", exclude={"tools", "seed_schema"})
@@ -103,7 +103,7 @@ def _approve_permissions(args: argparse.Namespace) -> JsonValue:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="awf", description=__doc__)
+    parser = argparse.ArgumentParser(prog="agws", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
     providers = commands.add_parser("providers", help="Discover registered providers")
@@ -164,5 +164,5 @@ def main(argv: list[str] | None = None) -> None:
     try:
         output = args.run(args)
     except (ProviderUnavailable, ValueError, OSError, yaml.YAMLError) as exc:
-        parser.exit(1, f"awf: {exc}\n")
+        parser.exit(1, f"{parser.prog}: {exc}\n")
     print(json.dumps(output, indent=2))

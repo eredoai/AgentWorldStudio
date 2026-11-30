@@ -1,6 +1,6 @@
 # Stage 03 — Task-Conditioned State and Verification
 
-**Project:** AgentWorldFoundry | **Prerequisites:** Stages 01 and 02 | **Output:** Validated executable scenarios and deterministic scores, without Prime
+**Project:** Agent World Studio | **Prerequisites:** Stages 01 and 02 | **Output:** Validated executable scenarios and deterministic scores, without Prime
 
 ## 1. Objective
 
@@ -23,7 +23,7 @@ World bundle + Task-plan bundle
     → Validate and publish scenario bundle
 ```
 
-Reuse Stage 01's `domain_model.json`, company policies, provider configuration, and approved `tools.json` without editing the world. The shared runtime manages AWF records in SQLite. Provider adapters initialize and inspect their own application state. Stage 03 stores scenario facts such as approval evidence in the state owned by the corresponding tool.
+Reuse Stage 01's `domain_model.json`, company policies, provider configuration, and approved `tools.json` without editing the world. The shared runtime manages Agent World Studio records in SQLite. Provider adapters initialize and inspect their own application state. Stage 03 stores scenario facts such as approval evidence in the state owned by the corresponding tool.
 
 The verifier is our infrastructure; Prime will later consume its score. State preparation and final scoring remain provider-neutral at the common contract level, with small provider-specific inspection adapters where necessary.
 
@@ -33,7 +33,7 @@ The verifier is our infrastructure; Prime will later consume its score. State pr
 
 Generate and validate concrete rows against the pinned domain model. This is where the actual relationships are assigned. For example, an order row sets `customer_id` to the ID of a generated customer. Store rows in JSONL per entity. Use fixed Python code to build and populate the SQLite database, with foreign-key checks enabled. Stage 01 owns the table definitions and indexes.
 
-Build complete provider-native payloads using the seed contracts in `services.json`. Include any accounts, channels, or other records the adapter needs to load the scenario. The adapter validates the payload and handles app startup. A provider-supported snapshot or typed delta is optional when its behavior has been verified. SQLite is used for AWF's business records. Each simulator keeps its own storage.
+Build complete provider-native payloads using the seed contracts in `services.json`. Include any accounts, channels, or other records the adapter needs to load the scenario. The adapter validates the payload and handles app startup. A provider-supported snapshot or typed delta is optional when its behavior has been verified. SQLite is used for Agent World Studio's business records. Each simulator keeps its own storage.
 
 Bind canonical records to provider IDs by service and resource type. If the provider assigns IDs during setup, create prerequisites first, capture their actual IDs, and resolve dependent records and verifier references in that session. Persist only stable mappings in the bundle. Reject unresolved references.
 
@@ -69,7 +69,7 @@ Generate the facts once and use them to create the complaint email and approval 
 
 ### 3.3 Data Designer prototype (optional backend)
 
-Keep the deterministic materializer as the baseline. A Data Designer row represents one scenario plan with parameters, role bindings, and semantic content. The AWF materializer converts it into validated business rows and provider-native payloads. The shared runtime owns execution and storage.
+Keep the deterministic materializer as the baseline. A Data Designer row represents one scenario plan with parameters, role bindings, and semantic content. The Agent World Studio materializer converts it into validated business rows and provider-native payloads. The shared runtime owns execution and storage.
 
 Test one family using the same world and comparable scenario count with the baseline and Data Designer. Evaluate generation time, model calls/tokens where measurable, accepted scenario rate, reproducible saved artifacts, code/maintenance complexity, distribution control and structural/parametric diversity. Verify SDK features against a pinned release, including structured outputs, dependencies and validation; do not assume it can natively enforce multi-table or cross-service consistency. Adopt the backend only if it demonstrably reduces implementation or operational cost without lowering correctness. Document the decision and limitations. Arbitrary LLM-generated Python plugins are out of scope.
 
@@ -141,10 +141,10 @@ The reference driver uses only the tool calls and observations available to the 
 If a valid solution requires a missing tool, inaccessible field, or unsupported mutation, report the capability gap and exclude the scenario from publication. Report invalid seed data and runtime errors separately. Stage 02 can replan around the approved tools. If we choose to expose an existing handler, publish and validate a new Stage 01 world revision and regenerate the affected plans. If we choose to support new behavior, add a reviewed handler before publishing that revision. Stage 03 uses the fixed catalog throughout replay.
 
 ```bash
-uv run awf generate-scenarios --world outputs/worlds/atlas_logistics \
+uv run agws generate-scenarios --world outputs/worlds/atlas_logistics \
   --plans outputs/task-plans/atlas_logistics-v1 --config configs/examples/logistics.yaml \
   --output outputs/bundles/atlas_logistics-v1
-uv run awf validate --bundle outputs/bundles/atlas_logistics-v1
+uv run agws validate --bundle outputs/bundles/atlas_logistics-v1
 ```
 
 State generation lives in `generation/state/` and verifier generation in `generation/verifiers/`. Each package keeps a shared `prompts/system.md` and selects an operation-specific Jinja2 user template from its own `prompts/` directory when it calls the LLM. Both use the shared renderer and client. Scoring lives in `verification/`, and scenario loading and lifecycle live in `runtime/`. Reuse the world models and Stage 01 baseline validators.

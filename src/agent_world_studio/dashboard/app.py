@@ -1,4 +1,4 @@
-"""Read-only author workspace launched through `awf dashboard`."""
+"""Read-only author workspace launched through `agws dashboard`."""
 
 import argparse
 import sys
@@ -9,10 +9,10 @@ from urllib.parse import urlencode
 
 import streamlit as st
 
-from agent_world_foundry.dashboard import inspectors, panels, theme
-from agent_world_foundry.dashboard.artifacts import list_artifacts
-from agent_world_foundry.dashboard.loaders import Fleet, WorldView, load_fleet
-from agent_world_foundry.dashboard.summary import (
+from agent_world_studio.dashboard import inspectors, panels, theme
+from agent_world_studio.dashboard.artifacts import list_artifacts
+from agent_world_studio.dashboard.loaders import Fleet, WorldView, load_fleet
+from agent_world_studio.dashboard.summary import (
     display_name,
     elapsed,
     format_duration,
@@ -37,7 +37,7 @@ def main() -> None:
     parser.add_argument("--root", type=Path, required=True)
     root = parser.parse_args(sys.argv[1:]).root.resolve()
     st.set_page_config(
-        page_title="AgentWorldFoundry", page_icon=":material/public:", layout="wide"
+        page_title="Agent World Studio", page_icon=":material/public:", layout="wide"
     )
     theme.inject_css()
     st.logo(theme.WORDMARK, size="large", icon_image=":material/public:")

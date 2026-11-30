@@ -1,4 +1,4 @@
-# AgentWorldFoundry — Staged Technical Specifications
+# Agent World Studio — Staged Technical Specifications
 
 ## Goal
 
@@ -33,14 +33,14 @@ Stage 05 orchestrates stages 01–03 for generation; Stage 04 is a separate cons
 ## Design decisions shared across stages
 
 - Stage 01 defines entity types and relationships. Stage 02 plans against those definitions and the approved catalog. Stage 03 creates the actual rows, app records, and verifiers. The world revision stays immutable.
-- Each rollout gets one AWF-owned SQLite database for business records and an isolated external provider session for apps. Providers retain their native state and seed formats. The same hand-written server and handlers run across worlds.
+- Each rollout gets one Agent World Studio-owned SQLite database for business records and an isolated external provider session for apps. Providers retain their native state and seed formats. The same hand-written server and handlers run across worlds.
 - The generation LLM emits declarative schemas, JSONL tool definitions, records, and task or verifier parameters. Trusted code builds SQL and registers typed, named tools against existing handlers. The agent calls approved tools and receives their results.
 - Store supplied policies and authored fixture policies in the saved company context. Tasks reference the policies in their world revision. An agent must receive or be able to retrieve any policy it is scored on.
-- Use the same installable Python project in a modular monorepo. Generated artifacts belong in configurable, ignored output locations; small fixtures belong in tests/examples. The Prime-specific taskset is a separate installable package in `environments/awf_taskset/`.
+- Use the same installable Python project in a modular monorepo. Generated artifacts belong in configurable, ignored output locations; small fixtures belong in tests/examples. The Prime-specific taskset is a separate installable package in `environments/agent_world_studio_taskset/`.
 - Use one YAML file for world generation settings and JSON/JSONL for generated specifications. Native assets may be binary. Prime config uses its own TOML convention. Use versioned manifests and content hashes, and read credentials from environment variables.
 - Each generation package owns one shared system prompt and a Jinja2 user template for each LLM operation. Code selects the packaged resources. Generation configuration controls model settings.
 - NVIDIA Data Designer is a Stage 03 optional prototype for scenario parameters and semantic content. The Python materializer builds business rows and provider-native payloads.
-- Task and verifier generation belong to AWF; agent loops, rollout orchestration, training machinery and evaluation reporting belong to Prime. The Stage 04 integration includes a Prime-RL environment/rollout smoke, not a required optimizer training run. This interpretation preserves the prior evaluation-first scope.
+- Task and verifier generation belong to Agent World Studio; agent loops, rollout orchestration, training machinery and evaluation reporting belong to Prime. The Stage 04 integration includes a Prime-RL environment/rollout smoke, not a required optimizer training run. This interpretation preserves the prior evaluation-first scope.
 - Provider feasibility and Prime integration APIs must be tested against pinned revisions. Documentation links and proposed commands are design evidence, not proof of implementation.
 
 ## Artifact boundaries
@@ -60,4 +60,4 @@ Start with **Stage 01, checkpoint W0 only**. Each checkpoint in each file specif
 
 At each stage, submit a short stage report with completed checkpoints, changed files, reproducible commands, test results, produced artifact paths and revisions, dependency versions, blockers and deviations requiring approval. Validate each stage's prerequisite before proceeding. Stage 02 can start once the Stage 01 first-provider milestone passes. Track the second-provider portability gate separately and require its evidence for full Stage 01 acceptance. Report Prime evaluation and Prime-RL rollout compatibility separately.
 
-All proposed `awf` commands, package names, artifact schema examples and test targets in these documents are implementation contracts to build, not existing software. No code implementation or live provider/Prime experiment was performed in preparing these specs.
+The proposed `agws` commands, package names, artifact schemas, and test targets describe work for the corresponding stages.

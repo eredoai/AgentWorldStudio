@@ -1,6 +1,6 @@
 # Stage 02 — Task and Task Family Generation
 
-**Project:** AgentWorldFoundry | **Prerequisite:** Validated world from the Stage 01 first-provider milestone | **Output:** Validated task plans and verifier intents, bound to an immutable world revision
+**Project:** Agent World Studio | **Prerequisite:** Validated world from the Stage 01 first-provider milestone | **Output:** Validated task plans and verifier intents, bound to an immutable world revision
 
 ## 1. Objective and scope
 
@@ -114,9 +114,9 @@ plans_path = generate_tasks(
 ```
 
 ```bash
-uv run awf generate-tasks --world outputs/worlds/atlas_logistics \
+uv run agws generate-tasks --world outputs/worlds/atlas_logistics \
   --config configs/examples/logistics.yaml --output outputs/task-plans/atlas_logistics-v1
-uv run awf validate-tasks --world outputs/worlds/atlas_logistics \
+uv run agws validate-tasks --world outputs/worlds/atlas_logistics \
   --plans outputs/task-plans/atlas_logistics-v1
 ```
 

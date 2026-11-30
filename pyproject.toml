@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agent-world-foundry"
+name = "agent-world-studio"
 version = "0.1.0"
 description = "Build reusable, executable business worlds for agent evaluation."
 readme = "README.md"
@@ -35,7 +35,7 @@ env0 = [
 ]
 
 [project.scripts]
-awf = "agent_world_foundry.cli:main"
+agws = "agent_world_studio.cli:main"
 
 [dependency-groups]
 dev = [

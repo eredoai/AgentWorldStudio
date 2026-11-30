@@ -4,7 +4,7 @@ import json
 import pytest
 from pydantic import ValidationInfo, field_validator
 
-from agent_world_foundry.models import (
+from agent_world_studio.models import (
     ContractModel,
     DomainModel,
     DomainToolDefinition,
@@ -14,11 +14,11 @@ from agent_world_foundry.models import (
 
 @pytest.fixture
 def model_settings(monkeypatch: pytest.MonkeyPatch) -> ModelSettings:
-    monkeypatch.setenv("AWF_TEST_GENERATION_KEY", "test-key")
+    monkeypatch.setenv("AGENT_WORLD_STUDIO_TEST_GENERATION_KEY", "test-key")
     return ModelSettings(
         model="test-model",
         base_url="https://model.example.test/v1",
-        api_key_env="AWF_TEST_GENERATION_KEY",
+        api_key_env="AGENT_WORLD_STUDIO_TEST_GENERATION_KEY",
         temperature=0.2,
     )
 
@@ -28,7 +28,7 @@ def test_structured_response_repairs_invalid_json_and_unavailable_category(
 ) -> None:
     httpx = pytest.importorskip("httpx")
 
-    from agent_world_foundry.llm.client import OpenAICompatibleGenerator
+    from agent_world_studio.llm.client import OpenAICompatibleGenerator
 
     class ServiceResponse(ContractModel):
         category: str
@@ -74,8 +74,8 @@ def test_domain_tool_generation_repairs_missing_write_coverage(
     httpx = pytest.importorskip("httpx")
     pytest.importorskip("jinja2")
 
-    from agent_world_foundry.generation.world.domain_tools import generate_domain_tools
-    from agent_world_foundry.llm.client import OpenAICompatibleGenerator
+    from agent_world_studio.generation.world.domain_tools import generate_domain_tools
+    from agent_world_studio.llm.client import OpenAICompatibleGenerator
 
     fields = ["handling_note", "contact_note"]
     domain = DomainModel.model_validate(

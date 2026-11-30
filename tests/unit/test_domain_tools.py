@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_world_foundry.app_providers.contracts import ToolFailure, ToolSuccess
-from agent_world_foundry.models import DomainModel, DomainToolDefinition
-from agent_world_foundry.runtime.domain_store import create_domain_store
-from agent_world_foundry.runtime.domain_tools import (
+from agent_world_studio.app_providers.contracts import ToolFailure, ToolSuccess
+from agent_world_studio.models import DomainModel, DomainToolDefinition
+from agent_world_studio.runtime.domain_store import create_domain_store
+from agent_world_studio.runtime.domain_tools import (
     DomainToolRegistry,
     load_domain_tool_definitions,
 )

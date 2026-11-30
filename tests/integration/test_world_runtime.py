@@ -6,22 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from agent_world_foundry import load_world
-from agent_world_foundry.app_providers.contracts import (
+from agent_world_studio import load_world
+from agent_world_studio.app_providers.contracts import (
     ProviderSessionClosed,
     ToolFailure,
     ToolSuccess,
 )
-from agent_world_foundry.cli import main
-from agent_world_foundry.models import (
+from agent_world_studio.cli import main
+from agent_world_studio.models import (
     JsonObject,
     ToolCatalog,
     ValidationReport,
     WorldManifest,
 )
-from agent_world_foundry.runtime.domain_store import DomainRows
-from agent_world_foundry.runtime.session import WorldSessionClosed
-from agent_world_foundry.runtime.world import world_revision
+from agent_world_studio.runtime.domain_store import DomainRows
+from agent_world_studio.runtime.session import WorldSessionClosed
+from agent_world_studio.runtime.world import world_revision
 
 pytestmark = pytest.mark.provider
 if find_spec("automationbench") is None:
@@ -192,7 +192,7 @@ def test_mcp_client_lists_and_calls_only_approved_tools(
     provider_seed: JsonObject,
 ) -> None:
     sdk = pytest.importorskip("mcp")
-    from agent_world_foundry.runtime.server import create_server
+    from agent_world_studio.runtime.server import create_server
 
     async def exercise() -> None:
         world = load_world(atlas_world_dir)

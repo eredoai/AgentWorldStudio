@@ -4,7 +4,7 @@ Build a reusable business world with a business schema, one existing application
 
 ## Inputs and output
 
-Supply one world YAML file with a business brief, provider mappings, model settings, and a generation checkpoint. Choose an output directory or use `outputs/worlds/<world_id>/`. Use one external simulator provider per world, with email, messaging, and CRM where supported. AWF owns its business-record store. Start implementation at [W0](#w0-provider-feasibility).
+Supply one world YAML file with a business brief, provider mappings, model settings, and a generation checkpoint. Choose an output directory or use `outputs/worlds/<world_id>/`. Use one external simulator provider per world, with email, messaging, and CRM where supported. Agent World Studio owns its business-record store. Start implementation at [W0](#w0-provider-feasibility).
 
 ```text
 Business description + provider catalog → company, domain model, and services
@@ -51,7 +51,7 @@ Discovery provides tool argument schemas. The adapter builds the native seed sch
 
 ## Configuration
 
-Use Python with uv, Pydantic, PyYAML safe loading, the standard `sqlite3` module, pytest, and a small CLI. Choose the Python version after checking provider dependencies. Expose the package as `agent-world-foundry` and the CLI as `awf`.
+Use Python with uv, Pydantic, PyYAML safe loading, the standard `sqlite3` module, and pytest. The `agent-world-studio` distribution provides the `agws` command.
 
 ### `business`
 
@@ -113,7 +113,7 @@ Structured generation defines the company, departments, roles, and business proc
 
 ### `domain_model.json`
 
-The generation LLM uses the business brief and any entity descriptions to propose fields and relationships. The result must include every entity named in `business.entities`. When the list is omitted, infer entities from the brief. Stage 03 supplies the actual records, such as the customer ID on an order. `domain_model.json` defines AWF-owned entities. Provider-native initialization formats stay in `services.json`.
+The generation LLM uses the business brief and any entity descriptions to propose fields and relationships. The result must include every entity named in `business.entities`. When the list is omitted, infer entities from the brief. Stage 03 supplies the actual records, such as the customer ID on an order. `domain_model.json` defines Agent World Studio-owned entities. Provider-native initialization formats stay in `services.json`.
 
 ```json
 {
@@ -233,7 +233,7 @@ Generated provider tool IDs use the service ID followed by the native tool name.
 
 `manifest.json` records kind `world`, format version, world ID and content revision, input and artifact hashes, pinned runtime and provider versions, generator, model and prompt versions, sanitized generation settings, and runtime validation status. Use bundle-relative paths and store resolved provider settings in `provider_config.json`. The content revision hashes the generated artifacts, excluding `validation_report.json`, so validating a world does not change its revision. The generator also writes `run_status.json` beside the bundle with the run state, stage, timestamps, and errors. It is not part of the artifact hashes or the revision. The loader checks that the runtime status in the manifest agrees with `validation_report.json`.
 
-Permission review is separate from runtime validation. Review the domain write permissions and available operations in `domain_model.json` and `tools.json`. Run `awf approve-permissions --world <path> --revision <world_revision>` to record that review for a world with runtime status `passed`. The manifest records `reviewed_permissions_revision` for the exact content reviewed. Later stages require runtime validation and permission review for the revision they reference.
+Permission review is separate from runtime validation. Review the domain write permissions and available operations in `domain_model.json` and `tools.json`. Run `agws approve-permissions --world <path> --revision <world_revision>` to record that review for a world with runtime status `passed`. The manifest records `reviewed_permissions_revision` for the exact content reviewed. Later stages require runtime validation and permission review for the revision they reference.
 
 Validate the domain model, provider configuration, and tool definitions. Check that the runtime can create the SQLite schema and open a provider session. Use fixtures to check record integrity, cross-app references, and isolation before generating scenarios. Write status (`passed`, `failed`, `skipped`, or `unverified`), evidence, errors, and warnings to `validation_report.json`. Publish only when all required checks pass. Stage 03 checks the actual scenario data and verifies policy outcomes when a task requires them.
 
@@ -292,7 +292,7 @@ class ProviderSession(Protocol):
 
 A selected provider must support custom seeding, tool execution, inspection, reset, and isolation for the apps used in the world. Verify capabilities at the app or session level. Add optional interfaces such as snapshots when a concrete integration needs them.
 
-`WorldDefinition` holds the immutable bundle. `WorldSession` owns one working SQLite database for AWF business records and one isolated `ProviderSession` for live application state. Opening a world directly creates empty business tables and lets the adapter start the apps from the saved provider configuration. Opening a scenario also loads its saved rows and app payloads. Reset recreates both stores from the same initial inputs. If either reset fails, close the session and discard its working state. Each store is authoritative for the records its tools manage. Cross-system changes require explicit tool calls or a reviewed handler.
+`WorldDefinition` holds the immutable bundle. `WorldSession` owns one working SQLite database for Agent World Studio business records and one isolated `ProviderSession` for live application state. Opening a world directly creates empty business tables and lets the adapter start the apps from the saved provider configuration. Opening a scenario also loads its saved rows and app payloads. Reset recreates both stores from the same initial inputs. If either reset fails, close the session and discard its working state. Each store is authoritative for the records its tools manage. Cross-system changes require explicit tool calls or a reviewed handler.
 
 Use one hand-written `runtime/server.py` across worlds. MCP `tools/list` exposes the approved names, descriptions, `inputSchema`, and any available `outputSchema`. `tools/call` delegates to `WorldSession.execute`, which checks the catalog and dispatches to the provider adapter or the business handler. Use the same session API for Python callers. Keep seeding, reset, inspection, raw SQL, and grading on the trusted side. Share the server code across rollouts and allocate state separately for each one.
 
@@ -301,27 +301,27 @@ Use one hand-written `runtime/server.py` across worlds. MCP `tools/list` exposes
 `load_world()` checks the manifest format, artifact hashes, and provider revision. Opening a session checks the approved tool schemas and requires only the runtime and installed provider.
 
 ```bash
-uv run awf providers list
-uv run awf apps list
-uv run awf apps inspect gmail --provider automationbench
-uv run --locked --extra generation --extra automationbench awf generate-world \
+uv run agws providers list
+uv run agws apps list
+uv run agws apps inspect gmail --provider automationbench
+uv run --locked --extra generation --extra automationbench agws generate-world \
   --business configs/examples/logistics.yaml
 ```
 
 To generate the logistics world with env0, install the `env0` extra and pass its example. [env0 example](../../configs/examples/logistics.env0.yaml)
 
 ```bash
-uv run --locked --extra generation --extra env0 awf generate-world \
+uv run --locked --extra generation --extra env0 agws generate-world \
   --business configs/examples/logistics.env0.yaml --output outputs/worlds/atlas_logistics_env0
 ```
 
 ```bash
 uv run --extra automationbench --extra runtime \
-  python -m agent_world_foundry.runtime.server --world outputs/worlds/atlas_logistics
+  python -m agent_world_studio.runtime.server --world outputs/worlds/atlas_logistics
 ```
 
 ```python
-from agent_world_foundry import load_world
+from agent_world_studio import load_world
 
 world = load_world("outputs/worlds/atlas_logistics")
 with world.open_session() as session:
@@ -343,12 +343,12 @@ Validate output structure, references, and applicable semantic constraints. Allo
 Create folders and resources as their checkpoints are implemented. Stage 01 builds `generation/world/`. The other generation packages are shown to make prompt ownership explicit.
 
 ```text
-agent-world-foundry/
+agent-world-studio/
   pyproject.toml
   uv.lock
   configs/
     examples/{logistics,logistics.env0,retail}.yaml
-  src/agent_world_foundry/
+  src/agent_world_studio/
     config.py
     models.py
     cli.py

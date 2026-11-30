@@ -1,4 +1,4 @@
-"""Run one pinned env0 application in a process owned by an AWF session."""
+"""Run one pinned env0 application in a process owned by an Agent World Studio session."""
 
 import sys
 from pathlib import Path

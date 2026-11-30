@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_world_foundry.models import JsonObject
+from agent_world_studio.models import JsonObject
 
 FIXTURES = Path(__file__).with_name("fixtures")
 

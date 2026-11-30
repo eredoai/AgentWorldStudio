@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from agent_world_foundry.app_providers import get_provider, list_providers
-from agent_world_foundry.app_providers.contracts import (
+from agent_world_studio.app_providers import get_provider, list_providers
+from agent_world_studio.app_providers.contracts import (
     AppProvider,
     ProviderSession,
     ProviderSessionClosed,
     ToolFailure,
     ToolSuccess,
 )
-from agent_world_foundry.models import JsonObject, ResolvedProviderConfig, ServiceSpec
+from agent_world_studio.models import JsonObject, ResolvedProviderConfig, ServiceSpec
 
 pytestmark = pytest.mark.provider
 
