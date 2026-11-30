@@ -4,7 +4,7 @@
 
 ## 1. Objective
 
-Connect the independently tested world, task, scenario/verifier and Prime integration components into a coherent SDK and CLI. A user provides an organization YAML, optionally generation settings and provider settings, and an output directory. The pipeline produces a portable evaluation bundle. A separate Prime command evaluates any compatible agent without regenerating the bundle.
+Connect the independently tested world, task, scenario/verifier and Prime integration components into a coherent SDK and CLI. A user supplies one world YAML and can choose an output directory. The pipeline produces a portable evaluation bundle. A separate Prime command evaluates any compatible agent without regenerating the bundle.
 
 This stage is integration and hardening, not a second implementation of the individual generators or a redesign of their contracts. Do not introduce new simulators, mixed-provider worlds, arbitrary executable generation, or new evaluation infrastructure.
 
@@ -12,40 +12,37 @@ This stage is integration and hardening, not a second implementation of the indi
 
 Install from a released wheel when available; during development use `uv sync` in the repository. No fork is required for ordinary package users. Actual package publication is optional for the MVP; clean-install smoke testing is required.
 
-```yaml
-# business.yaml
-name: atlas_logistics
-industry: logistics
-description: A freight forwarding company managing shipments, billing and customer support.
-applications:
-  required: [email, team_messaging]
-  preferred: [crm]
-scale:
-  employees: 10
-  customers: 20
-  historical_days: 90
-  events: 20
-```
+The proposed Stage 05 configuration extends the Stage 01 world YAML with task and scenario settings.
 
 ```yaml
-# generation.yaml (illustrative; preserve Stage 01 fields)
-models:
-  default:
-    model: <model-id>
-    base_url: <openai-compatible-endpoint>
-    api_key_env: GENERATION_API_KEY
-  tasks:
-    model: <optional-task-model-id>
-    base_url: <openai-compatible-endpoint>
-    api_key_env: GENERATION_API_KEY
-  state:
-    model: <optional-state-model-id>
-    base_url: <openai-compatible-endpoint>
-    api_key_env: GENERATION_API_KEY
-  verifiers:
-    model: <optional-verifier-model-id>
-    base_url: <openai-compatible-endpoint>
-    api_key_env: GENERATION_API_KEY
+# world.yaml
+business:
+  name: atlas_logistics
+  industry: logistics
+  description: A freight forwarding company managing shipments, billing and customer support.
+  applications:
+    required: [email, team_messaging]
+    preferred: [crm]
+  scale:
+    employees: 10
+    customers: 20
+    historical_days: 90
+    events: 20
+providers:
+  automationbench: {}
+application_mapping:
+  email: {provider: automationbench, app: gmail}
+  team_messaging: {provider: automationbench, app: slack}
+  crm: {provider: automationbench, app: hubspot}
+generation:
+  models:
+    default:
+      model: <model-id>
+      base_url: <openai-compatible-endpoint>
+      api_key_env: GENERATION_API_KEY
+      temperature: 0.2
+run:
+  until: runtime
 tasks:
   families: 5
   plans_per_family: 2
@@ -54,11 +51,10 @@ scenarios:
   backend: python
 ```
 
-Use the existing `providers.yaml` for simulator selection and deployment. All optional settings have explicit documented defaults; missing required provider/model credentials cause clear validation errors. Accept an API-key environment variable reference, never persist its resolved value. Data Designer is selectable only if accepted in Stage 03; otherwise keep Python backend and reject unsupported selections. Do not silently downgrade to another backend or model.
+Set optional model overrides for `tasks`, `state`, and `verifiers` under `generation.models`. Document defaults for optional settings and report missing required provider or model credentials. Store the API key environment variable name and read the credential at runtime. Enable Data Designer only if Stage 03 accepts it. Report unsupported backend and model selections.
 
 ```bash
-uv run awf generate --business business.yaml \
-  --config generation.yaml --providers providers.yaml \
+uv run awf generate --business world.yaml \
   --output outputs/bundles/atlas-logistics
 uv run awf validate --bundle outputs/bundles/atlas-logistics
 uv run awf inspect --bundle outputs/bundles/atlas-logistics
@@ -69,9 +65,7 @@ uv run vf-eval @ configs/evaluation/atlas-logistics.toml --no-push
 from agent_world_foundry import generate, load_bundle
 
 path = generate(
-    business="business.yaml",
-    config="generation.yaml",
-    providers="providers.yaml",
+    config="world.yaml",
     output_dir="outputs/bundles/atlas-logistics",
 )
 bundle = load_bundle(path)
@@ -130,8 +124,6 @@ agent-world-foundry/
   environments/awf_taskset/         # independently installable Prime adapter
   configs/
     examples/
-    providers.yaml
-    generation.yaml
     evaluation/
     prime-rl/
   tests/

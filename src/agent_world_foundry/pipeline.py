@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 
-from .config import BusinessSpec, ProvidersConfig, parse_yaml
+from .config import WorldConfig, parse_world_config
 from .generation.world.company import company_id, generate_company
 from .generation.world.domain_model import generate_domain_model
 from .generation.world.domain_tools import generate_domain_tools
@@ -19,7 +19,6 @@ from .models import (
     CompanySpec,
     ContractModel,
     DomainModel,
-    GenerationConfig,
     GenerationStage,
     ModelSettings,
     RunState,
@@ -27,7 +26,6 @@ from .models import (
     ToolCatalog,
     ValidationReport,
     ValidationStatus,
-    WorldGenerationCheckpoint,
     WorldManifest,
 )
 from .runtime.domain_store import create_domain_store
@@ -38,63 +36,34 @@ from .runtime.world import world_revision
 
 async def generate_world(
     *,
-    business: str | Path,
-    providers: str | Path,
-    until: WorldGenerationCheckpoint,
-    config: str | Path | None = None,
+    config: str | Path,
     output_dir: str | Path | None = None,
     generator: StructuredGenerator | None = None,
 ) -> Path:
-    """Write a partial world through the requested checkpoint."""
-    sources = {
-        "business.yaml": Path(business).read_bytes(),
-        "providers.yaml": Path(providers).read_bytes(),
-    }
-    business_spec = parse_yaml(sources["business.yaml"], BusinessSpec)
-    providers_config = parse_yaml(sources["providers.yaml"], ProvidersConfig)
-    generation = GenerationConfig()
-    if config is not None:
-        sources["generation.yaml"] = Path(config).read_bytes()
-        generation = parse_yaml(sources["generation.yaml"], GenerationConfig)
-    input_hashes = {name: sha256(data).hexdigest() for name, data in sources.items()}
-
-    world_id = company_id(business_spec.name)
+    """Generate a world through the checkpoint specified in its YAML file."""
+    source = Path(config).read_bytes()
+    world = parse_world_config(source)
+    input_hashes = {"world.yaml": sha256(source).hexdigest()}
+    destination = output_dir if output_dir is not None else world.run.output
     output = (
-        Path(output_dir)
-        if output_dir is not None
-        else Path("outputs/worlds") / world_id
+        Path(destination)
+        if destination is not None
+        else Path("outputs/worlds") / company_id(world.business.name)
     )
     output.mkdir(parents=True, exist_ok=False)
     run = _RunRecorder(
         output,
         "company_and_discovery"
-        if until == "services"
+        if world.run.until == "services"
         else "company_discovery_and_domain",
     )
     try:
         if generator is not None:
-            await _generate(
-                business_spec,
-                providers_config,
-                generation,
-                generator,
-                output,
-                input_hashes,
-                run,
-                until,
-            )
+            await _generate(world, generator, output, input_hashes, run)
         else:
             async with httpx.AsyncClient() as http:
-                generator = OpenAICompatibleGenerator(http)
                 await _generate(
-                    business_spec,
-                    providers_config,
-                    generation,
-                    generator,
-                    output,
-                    input_hashes,
-                    run,
-                    until,
+                    world, OpenAICompatibleGenerator(http), output, input_hashes, run
                 )
     except Exception as error:
         messages = _failure_messages(error)
@@ -113,15 +82,15 @@ async def generate_world(
 
 
 async def _generate(
-    business: BusinessSpec,
-    providers: ProvidersConfig,
-    generation: GenerationConfig,
+    world: WorldConfig,
     generator: StructuredGenerator,
     output: Path,
     input_hashes: dict[str, str],
     run: "_RunRecorder",
-    until: WorldGenerationCheckpoint,
 ) -> None:
+    business = world.business
+    generation = world.generation
+    until = world.run.until
     company_settings = generation.model_for("company")
     service_settings = generation.model_for("services")
     domain_settings = (
@@ -168,7 +137,7 @@ async def _generate(
     async with asyncio.TaskGroup() as tasks:
         company_task = tasks.create_task(build_company())
         discovery_task = tasks.create_task(
-            asyncio.to_thread(discover_services, business, providers)
+            asyncio.to_thread(discover_services, business, world)
         )
         domain_task = None
         tool_task = None

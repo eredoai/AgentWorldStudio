@@ -112,7 +112,7 @@ class GenerationConfig(ContractModel):
         settings = getattr(self.models, operation) or self.models.default
         if settings is None:
             raise ValueError(
-                f"Configure models.{operation} or models.default before generation"
+                f"Configure generation.models.{operation} or generation.models.default"
             )
         return settings
 

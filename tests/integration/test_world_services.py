@@ -5,10 +5,11 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
+import yaml
+from pydantic import BaseModel, JsonValue
 
 from agent_world_foundry import load_world
-from agent_world_foundry.config import load_business_spec
+from agent_world_foundry.config import parse_world_config
 from agent_world_foundry.models import (
     CompanyProfile,
     CompanySpec,
@@ -18,6 +19,7 @@ from agent_world_foundry.models import (
     RunStatus,
     ServicesSpec,
     ValidationReport,
+    WorldGenerationCheckpoint,
     WorldManifest,
 )
 
@@ -79,19 +81,27 @@ class FixedGenerator:
         return response_model.model_validate(self.services, context=validation_context)
 
 
-@pytest.fixture
-def generation_config(tmp_path: Path) -> Path:
-    config = tmp_path / "generation.yaml"
-    config.write_text(
-        "models:\n"
-        "  default:\n"
-        "    model: fixed-response\n"
-        "    base_url: https://model.example.test/v1\n"
-        "    api_key_env: GENERATION_API_KEY\n"
-        "    temperature: 0.2\n",
-        encoding="utf-8",
-    )
-    return config
+def write_world_config(
+    path: Path,
+    example: str,
+    until: WorldGenerationCheckpoint,
+    *,
+    output: Path | None = None,
+    **business_updates: JsonValue,
+) -> Path:
+    config = yaml.safe_load((CONFIGS / "examples" / f"{example}.yaml").read_bytes())
+    config["business"].update(business_updates)
+    config["generation"]["models"]["default"] = {
+        "model": "fixed-response",
+        "base_url": "https://model.example.test/v1",
+        "api_key_env": "GENERATION_API_KEY",
+        "temperature": 0.2,
+    }
+    config["run"] = {"until": until}
+    if output is not None:
+        config["run"]["output"] = str(output)
+    path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    return path
 
 
 def company_profile(name: str, department: str, process: str) -> JsonObject:
@@ -115,9 +125,7 @@ def company_profile(name: str, department: str, process: str) -> JsonObject:
     }
 
 
-def test_two_businesses_generate_distinct_service_plans(
-    tmp_path: Path, generation_config: Path
-) -> None:
+def test_two_businesses_generate_distinct_service_plans(tmp_path: Path) -> None:
     cases = (
         (
             "logistics",
@@ -130,8 +138,10 @@ def test_two_businesses_generate_distinct_service_plans(
         ("retail", "Harbor Retail", "support", "process_returns", "crm", "hubspot"),
     )
     for example, name, department, process, category, expected_app in cases:
-        business_path = CONFIGS / "examples" / f"{example}.yaml"
-        business = load_business_spec(business_path)
+        config = write_world_config(
+            tmp_path / f"{example}.yaml", example, "services", output=tmp_path / example
+        )
+        business = parse_world_config(config.read_bytes()).business
         generator = FixedGenerator(
             company_profile(name, department, process),
             {
@@ -161,17 +171,9 @@ def test_two_businesses_generate_distinct_service_plans(
                 ],
             },
         )
-        output = asyncio.run(
-            generate_world(
-                business=business_path,
-                providers=CONFIGS / "providers.yaml",
-                until="services",
-                config=generation_config,
-                output_dir=tmp_path / example,
-                generator=generator,
-            )
-        )
+        output = asyncio.run(generate_world(config=config, generator=generator))
 
+        assert output == tmp_path / example
         company = CompanySpec.model_validate_json(
             (output / "company.json").read_bytes()
         )
@@ -196,19 +198,21 @@ def test_two_businesses_generate_distinct_service_plans(
             expected_app,
         }
         assert manifest.status == "unverified"
+        assert manifest.input_hashes == {
+            "world.yaml": sha256(config.read_bytes()).hexdigest()
+        }
         assert set(manifest.prompt_versions) == {"company", "services"}
         run = RunStatus.model_validate_json((output / "run_status.json").read_bytes())
         assert run.state == "succeeded" and run.stage == "writing_artifacts"
         assert generator.plans_requested == 1
 
 
-def test_missing_required_app_stops_service_planning(
-    tmp_path: Path, generation_config: Path
-) -> None:
-    business = tmp_path / "business.yaml"
-    business.write_text(
-        "name: Atlas\ndescription: Freight company\napplications: {required: [payroll]}\n",
-        encoding="utf-8",
+def test_missing_required_app_stops_service_planning(tmp_path: Path) -> None:
+    config = write_world_config(
+        tmp_path / "world.yaml",
+        "logistics",
+        "services",
+        applications={"required": ["payroll"]},
     )
     output = tmp_path / "missing-app"
     generator = FixedGenerator(
@@ -219,10 +223,7 @@ def test_missing_required_app_stops_service_planning(
     ):
         asyncio.run(
             generate_world(
-                business=business,
-                providers=CONFIGS / "providers.yaml",
-                until="services",
-                config=generation_config,
+                config=config,
                 output_dir=output,
                 generator=generator,
             )
@@ -251,13 +252,15 @@ def test_missing_required_app_stops_service_planning(
 )
 def test_domain_checkpoint_writes_named_or_inferred_entities(
     tmp_path: Path,
-    generation_config: Path,
     example: str,
     entities: tuple[str, ...],
     writable_fields: dict[str, list[str]],
 ) -> None:
-    business_path = CONFIGS / "examples" / f"{example}.yaml"
-    business = load_business_spec(business_path)
+    configured_output = tmp_path / "configured-output"
+    config = write_world_config(
+        tmp_path / f"{example}.yaml", example, "domain-model", output=configured_output
+    )
+    business = parse_world_config(config.read_bytes()).business
     generator = FixedGenerator(
         company_profile(business.name, "operations", "track_requests"),
         {
@@ -286,15 +289,14 @@ def test_domain_checkpoint_writes_named_or_inferred_entities(
 
     output = asyncio.run(
         generate_world(
-            business=business_path,
-            providers=CONFIGS / "providers.yaml",
-            until="domain-model",
-            config=generation_config,
+            config=config,
             output_dir=tmp_path / example,
             generator=generator,
         )
     )
 
+    assert output == tmp_path / example
+    assert not configured_output.exists()
     domain_bytes = (output / "domain_model.json").read_bytes()
     domain = DomainModel.model_validate_json(domain_bytes)
     assert tuple(domain.entities) == entities
@@ -327,9 +329,8 @@ def test_domain_checkpoint_writes_named_or_inferred_entities(
     assert any("SQLite tables" in item for item in report.evidence)
 
 
-def test_domain_checkpoint_rejects_omitted_required_entity(
-    tmp_path: Path, generation_config: Path
-) -> None:
+def test_domain_checkpoint_rejects_omitted_required_entity(tmp_path: Path) -> None:
+    config = write_world_config(tmp_path / "world.yaml", "logistics", "domain-model")
     output = tmp_path / "missing-entities"
     generator = FixedGenerator(
         company_profile("Atlas", "dispatch", "schedule_shipments"),
@@ -339,10 +340,7 @@ def test_domain_checkpoint_rejects_omitted_required_entity(
     with pytest.raises(ValueError, match="Missing required entities.*orders"):
         asyncio.run(
             generate_world(
-                business=CONFIGS / "examples" / "logistics.yaml",
-                providers=CONFIGS / "providers.yaml",
-                until="domain-model",
-                config=generation_config,
+                config=config,
                 output_dir=output,
                 generator=generator,
             )
@@ -354,8 +352,8 @@ def test_domain_checkpoint_rejects_omitted_required_entity(
 
 def test_domain_generation_rejects_writes_without_an_entity_description(
     tmp_path: Path,
-    generation_config: Path,
 ) -> None:
+    config = write_world_config(tmp_path / "world.yaml", "retail", "domain-model")
     generator = FixedGenerator(
         company_profile("Harbor Retail", "support", "help_customers"),
         {},
@@ -372,10 +370,7 @@ def test_domain_generation_rejects_writes_without_an_entity_description(
     ):
         asyncio.run(
             generate_world(
-                business=CONFIGS / "examples" / "retail.yaml",
-                providers=CONFIGS / "providers.yaml",
-                until="domain-model",
-                config=generation_config,
+                config=config,
                 output_dir=output,
                 generator=generator,
             )
@@ -388,15 +383,16 @@ def test_domain_generation_rejects_writes_without_an_entity_description(
 )
 def test_tools_checkpoint_writes_loadable_definitions(
     tmp_path: Path,
-    generation_config: Path,
-    checkpoint: str,
+    checkpoint: WorldGenerationCheckpoint,
     status: str,
 ) -> None:
-    business = tmp_path / "business.yaml"
-    business.write_text(
-        (CONFIGS / "examples" / "retail.yaml").read_text(encoding="utf-8")
-        + "\nentities:\n  - returns: Staff may directly edit only the return handling note.\n",
-        encoding="utf-8",
+    config = write_world_config(
+        tmp_path / "world.yaml",
+        "retail",
+        checkpoint,
+        entities=[
+            {"returns": "Staff may directly edit only the return handling note."}
+        ],
     )
     generator = FixedGenerator(
         company_profile("Harbor Retail", "support", "help_customers"),
@@ -452,10 +448,7 @@ def test_tools_checkpoint_writes_loadable_definitions(
     )
     output = asyncio.run(
         generate_world(
-            business=business,
-            providers=CONFIGS / "providers.yaml",
-            until=checkpoint,
-            config=generation_config,
+            config=config,
             output_dir=tmp_path / "retail",
             generator=generator,
         )

@@ -1,7 +1,6 @@
-"""Load and validate the YAML inputs for world generation."""
+"""Parse the YAML configuration for world generation."""
 
 from collections.abc import Hashable
-from pathlib import Path
 from typing import Annotated, Self
 
 import yaml
@@ -25,6 +24,7 @@ from .models import (
     NonBlankText,
     PolicySpec,
     ScaleSpec,
+    WorldGenerationCheckpoint,
 )
 
 CatalogId = Annotated[str, StringConstraints(strict=True, pattern=r"^\S+$")]
@@ -124,6 +124,17 @@ class ProvidersConfig(ContractModel):
         return self
 
 
+class WorldRunConfig(ContractModel):
+    until: WorldGenerationCheckpoint
+    output: NonBlankText | None = None
+
+
+class WorldConfig(ProvidersConfig):
+    business: BusinessSpec
+    generation: GenerationConfig
+    run: WorldRunConfig
+
+
 class _UniqueKeySafeLoader(yaml.SafeLoader):
     def construct_mapping(self, node: Node, deep: bool = False) -> dict[object, object]:
         if not isinstance(node, MappingNode):
@@ -151,20 +162,6 @@ class _UniqueKeySafeLoader(yaml.SafeLoader):
         return mapping
 
 
-def parse_yaml[Model: ContractModel](source: bytes, model: type[Model]) -> Model:
+def parse_world_config(source: bytes) -> WorldConfig:
     data = yaml.load(source.decode("utf-8"), Loader=_UniqueKeySafeLoader)
-    return model.model_validate(data)
-
-
-def load_business_spec(path: str | Path) -> BusinessSpec:
-    return parse_yaml(Path(path).read_bytes(), BusinessSpec)
-
-
-def load_providers_config(path: str | Path) -> ProvidersConfig:
-    return parse_yaml(Path(path).read_bytes(), ProvidersConfig)
-
-
-def load_generation_config(path: str | Path | None = None) -> GenerationConfig:
-    if path is None:
-        return GenerationConfig()
-    return parse_yaml(Path(path).read_bytes(), GenerationConfig)
+    return WorldConfig.model_validate(data)

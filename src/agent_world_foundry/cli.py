@@ -7,13 +7,11 @@ import os
 import sys
 from importlib.util import find_spec
 from pathlib import Path
-from typing import get_args
 
 import yaml
 from pydantic import JsonValue
 
 from .app_providers import ProviderUnavailable, get_provider, list_providers
-from .models import WorldGenerationCheckpoint
 from .runtime.world import approve_world_permissions
 
 
@@ -60,10 +58,7 @@ def _generate_world(args: argparse.Namespace) -> JsonValue:
 
     path = asyncio.run(
         generate_world(
-            business=args.business,
-            providers=args.providers,
-            until=args.until,
-            config=args.config,
+            config=args.business,
             output_dir=args.output,
         )
     )
@@ -133,15 +128,11 @@ def main(argv: list[str] | None = None) -> None:
     generate = commands.add_parser(
         "generate-world", help="Generate a world through a checkpoint"
     )
-    generate.add_argument("--business", required=True, help="Business YAML file")
-    generate.add_argument("--providers", required=True, help="Provider YAML file")
-    generate.add_argument("--config", help="Generation YAML file")
-    generate.add_argument("--output", help="New directory for generated artifacts")
     generate.add_argument(
-        "--until",
-        choices=get_args(WorldGenerationCheckpoint),
-        required=True,
-        help="Generation checkpoint",
+        "--business", required=True, type=Path, help="World YAML file"
+    )
+    generate.add_argument(
+        "--output", type=Path, help="New output directory (overrides run.output)"
     )
     generate.set_defaults(run=_generate_world)
 

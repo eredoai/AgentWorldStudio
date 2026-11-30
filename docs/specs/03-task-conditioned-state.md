@@ -142,7 +142,7 @@ If a valid solution requires a missing tool, inaccessible field, or unsupported 
 
 ```bash
 uv run awf generate-scenarios --world outputs/worlds/atlas_logistics \
-  --plans outputs/task-plans/atlas_logistics-v1 --config configs/generation.yaml \
+  --plans outputs/task-plans/atlas_logistics-v1 --config configs/examples/logistics.yaml \
   --output outputs/bundles/atlas_logistics-v1
 uv run awf validate --bundle outputs/bundles/atlas_logistics-v1
 ```

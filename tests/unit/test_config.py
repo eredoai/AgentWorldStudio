@@ -8,19 +8,20 @@ from yaml.constructor import ConstructorError
 from agent_world_foundry.config import (
     BusinessSpec,
     ProviderSettings,
-    load_business_spec,
-    load_generation_config,
-    load_providers_config,
+    parse_world_config,
 )
+from agent_world_foundry.models import GenerationConfig
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 BRIEF = {"name": "Atlas", "description": "Freight forwarding."}
 
 
 def test_load_examples() -> None:
-    logistics = load_business_spec(CONFIGS / "examples/logistics.yaml")
-    retail = load_business_spec(CONFIGS / "examples/retail.yaml")
-    providers = load_providers_config(CONFIGS / "providers.yaml")
+    world = parse_world_config((CONFIGS / "examples/logistics.yaml").read_bytes())
+    logistics = world.business
+    retail = parse_world_config(
+        (CONFIGS / "examples/retail.yaml").read_bytes()
+    ).business
 
     assert logistics.name == "atlas_logistics"
     assert logistics.entities is not None
@@ -39,35 +40,40 @@ def test_load_examples() -> None:
     assert logistics.applications.required == ["email", "team_messaging"]
     assert retail.applications.required == logistics.applications.required
     assert retail.applications.preferred == ["crm"]
-    messaging = providers.application_mapping["team_messaging"]
+    messaging = world.application_mapping["team_messaging"]
     assert messaging.app == "slack"
     assert messaging.provider == "automationbench"
-    assert providers.application_mapping["crm"].app == "hubspot"
-    assert providers.providers["automationbench"] == ProviderSettings(
+    assert world.application_mapping["crm"].app == "hubspot"
+    assert world.providers["automationbench"] == ProviderSettings(
         enabled=True, config={}
     )
+    assert world.run.until == "runtime" and world.run.output is None
+
+    env0 = parse_world_config((CONFIGS / "examples/logistics.env0.yaml").read_bytes())
+    assert env0.business == logistics
+    assert set(env0.providers) == {"env0"}
+    assert {mapping.app for mapping in env0.application_mapping.values()} == {
+        "gmail",
+        "slack",
+    }
 
 
-def test_business_applications_reject_provider_mappings(tmp_path: Path) -> None:
-    path = tmp_path / "business.yaml"
-    path.write_text(
-        "name: Harbor Retail\ndescription: Specialty retailer.\napplications:\n"
-        "  required:\n    - app: slack\n      provider: automationbench\n",
-        encoding="utf-8",
-    )
-
+def test_business_applications_reject_provider_mappings() -> None:
     with pytest.raises(ValidationError, match=r"applications\.required\.0"):
-        load_business_spec(path)
+        BusinessSpec.model_validate(
+            {
+                **BRIEF,
+                "applications": {
+                    "required": [{"app": "slack", "provider": "automationbench"}]
+                },
+            }
+        )
 
 
-def test_business_requires_only_name_and_description(tmp_path: Path) -> None:
-    path = tmp_path / "business.yaml"
-    path.write_text(
-        "name: Harbor Retail\ndescription: Specialty retailer.\n", encoding="utf-8"
+def test_business_requires_only_name_and_description() -> None:
+    business = BusinessSpec.model_validate(
+        {"name": "Harbor Retail", "description": "Specialty retailer."}
     )
-
-    business = load_business_spec(path)
-
     assert business.name == "Harbor Retail"
     assert business.entities is None
     assert business.policies == []
@@ -105,55 +111,59 @@ def test_rejects_negative_scale_count() -> None:
         BusinessSpec.model_validate({**BRIEF, "scale": {"employees": -1}})
 
 
-def test_rejects_mapping_to_undeclared_provider(tmp_path: Path) -> None:
-    path = tmp_path / "providers.yaml"
-    path.write_text(
-        "providers: {sandbox: {}}\napplication_mapping: {email: {provider: typo, app: gmail}}\n",
-        encoding="utf-8",
-    )
+def test_rejects_mapping_to_undeclared_provider() -> None:
     with pytest.raises(ValidationError, match="unknown provider 'typo'"):
-        load_providers_config(path)
+        parse_world_config(
+            b"business: {name: Atlas, description: Freight forwarder.}\n"
+            b"providers: {sandbox: {}}\n"
+            b"application_mapping: {email: {provider: typo, app: gmail}}\n"
+            b"generation: {}\nrun: {until: services}\n"
+        )
 
 
-def test_yaml_rejects_duplicate_mapping_keys(tmp_path: Path) -> None:
-    path = tmp_path / "business.yaml"
-    path.write_text(
-        "name: Atlas\ndescription: Freight forwarder.\nentities:\n"
-        "  - orders: Original description.\n    orders: Duplicate description.\n",
-        encoding="utf-8",
-    )
+def test_yaml_rejects_duplicate_mapping_keys() -> None:
     with pytest.raises(ConstructorError, match="duplicate key 'orders'"):
-        load_business_spec(path)
+        parse_world_config(
+            b"business:\n  name: Atlas\n  description: Freight forwarder.\n"
+            b"  entities:\n    - orders: Original description.\n"
+            b"      orders: Duplicate description.\n"
+        )
 
 
-def test_yaml_rejects_python_specific_tags(tmp_path: Path) -> None:
-    path = tmp_path / "business.yaml"
-    path.write_text("!!python/tuple [Atlas, Freight forwarder]\n", encoding="utf-8")
+def test_yaml_rejects_python_specific_tags() -> None:
     with pytest.raises(ConstructorError, match="could not determine a constructor"):
-        load_business_spec(path)
+        parse_world_config(b"!!python/tuple [Atlas, Freight forwarder]\n")
 
 
-def test_generation_defaults_and_complete_overrides(tmp_path: Path) -> None:
-    defaults = load_generation_config()
+def test_generation_defaults_and_complete_overrides() -> None:
+    defaults = GenerationConfig()
     with pytest.raises(
-        ValueError, match=r"Configure models\.services or models\.default"
+        ValueError,
+        match=r"Configure generation\.models\.services or generation\.models\.default",
     ):
         defaults.model_for("services")
 
-    path = tmp_path / "generation.yaml"
-    config = load_generation_config(CONFIGS / "generation.yaml")
-    raw = config.model_dump(mode="json", exclude_none=True)
-    raw["models"]["company"] = {
+    world = parse_world_config((CONFIGS / "examples/logistics.yaml").read_bytes())
+    raw = world.model_dump(mode="json", exclude_none=True)
+    raw["generation"]["models"]["company"] = {
         "model": "other-company-model",
         "base_url": "https://models.example.test/v1",
         "api_key_env": "COMPANY_MODEL_API_KEY",
         "temperature": 0.4,
     }
-    path.write_text(json.dumps(raw), encoding="utf-8")
-    config = load_generation_config(path)
+    config = parse_world_config(json.dumps(raw).encode()).generation
     assert config.model_for("company").api_key_env == "COMPANY_MODEL_API_KEY"
     assert config.model_for("services").api_key_env == "GENERATION_API_KEY"
 
-    path.write_text("models: {company: {model: selected-model}}\n", encoding="utf-8")
+    raw["generation"]["models"]["company"] = {"model": "selected-model"}
     with pytest.raises(ValidationError, match=r"models\.company"):
-        load_generation_config(path)
+        parse_world_config(json.dumps(raw).encode())
+
+
+@pytest.mark.parametrize("run", [b"{}", b"{until: domain_model}"])
+def test_world_config_requires_a_valid_run_checkpoint(run: bytes) -> None:
+    with pytest.raises(ValidationError, match=r"run\.until"):
+        parse_world_config(
+            b"business: {name: Atlas, description: Freight forwarder.}\n"
+            b"providers: {}\ngeneration: {}\nrun: " + run
+        )

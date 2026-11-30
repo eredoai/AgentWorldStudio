@@ -4,7 +4,7 @@ Build a reusable business world with a business schema, one existing application
 
 ## Inputs and output
 
-Supply `business.yaml`, `providers.yaml`, and optionally `generation.yaml`. Choose an output directory or use `outputs/worlds/<world_id>/`. Use one external simulator provider per world, with email, messaging, and CRM where supported. AWF owns its business-record store. Start implementation at [W0](#w0-provider-feasibility).
+Supply one world YAML file with a business brief, provider mappings, model settings, and a generation checkpoint. Choose an output directory or use `outputs/worlds/<world_id>/`. Use one external simulator provider per world, with email, messaging, and CRM where supported. AWF owns its business-record store. Start implementation at [W0](#w0-provider-feasibility).
 
 ```text
 Business description + provider catalog → company, domain model, and services
@@ -53,81 +53,35 @@ Discovery provides tool argument schemas. The adapter builds the native seed sch
 
 Use Python with uv, Pydantic, PyYAML safe loading, the standard `sqlite3` module, pytest, and a small CLI. Choose the Python version after checking provider dependencies. Expose the package as `agent-world-foundry` and the CLI as `awf`.
 
-### `business.yaml`
+### `business`
 
 Only `name` and `description` are required. Validate the input as a `BusinessSpec` and reject invalid counts. Optional policies have unique IDs and full rule text. Save optional `scale` values with the company as scenario sizing guidance for Stage 03.
 
-List application categories in `applications.required` and `applications.preferred`. Set concrete provider and app choices under `application_mapping` in `providers.yaml`.
+List application categories in `business.applications.required` and `business.applications.preferred`. Set concrete provider and app choices under `application_mapping`.
 
 Use the optional `entities` list to name the business entities the world must include. Each item is either a name or a `name: description` pair. Reject duplicate names and malformed entries. Inline descriptions guide generation. Use `#` for notes that only humans need to read.
 
 Entities are read-only by default. Describe any permitted direct text edits in the entity description. The model translates those rules into `writable_fields` in `domain_model.json`. Review the saved permissions to confirm that the model interpreted the brief correctly.
 
-```yaml
-name: atlas_logistics
-industry: logistics
-description: A freight forwarder that handles shipments, billing, and support.
-business_activities: [shipment management, invoice management]
-entities:
-  - customers
-  - products
-  # Describe permitted edits alongside the entity. Entities are read-only by default.
-  - orders: >-
-      Each order belongs to one customer. Dispatchers may directly edit only
-      the delivery notes on an order.
-  - order_lines: Each line links an order to a product.
-policies:
-  - id: refund_approval
-    text: Obtain manager approval before promising a refund to a customer.
-applications:
-  required: [email, team_messaging]
-  preferred: [crm, spreadsheets]
-scale:
-  employees: 10
-  customers: 20
-  historical_days: 90
-  events: 20
-```
+[Atlas Logistics example](../../configs/examples/logistics.yaml)
 
-### `providers.yaml`
+### `providers` and `application_mapping`
 
-The core validates the common settings. Each adapter validates its own `config`. The app IDs and settings below are illustrative until verified against the adapter.
-
-```yaml
-providers:
-  automationbench:
-    enabled: true
-    config: {}
-application_mapping:
-  email:
-    provider: automationbench
-    app: gmail
-  team_messaging:
-    provider: automationbench
-    app: slack
-```
+List providers by ID under `providers`. Each entry defaults to `enabled: true` and an empty `config`. The adapter validates its own `config`. Under `application_mapping`, map a category to a `provider` and `app`.
 
 Register implemented adapters explicitly and discover their available apps before service planning. For selection, honor explicit mappings, then configured preferences. Fail on unresolved ambiguity or when no single enabled, available provider can supply all required capabilities. Warn about unavailable preferred capabilities.
 
-### `generation.yaml` (optional)
+### `generation`
 
-Each model override is a complete configuration. World generation supports overrides for `company`, `services`, `domain_model`, and `domain_tools`. Use `models.default` when an operation has no override. Report missing required settings before the first affected model call. Reuse the saved bundle to reopen the same world.
+Each entry under `generation.models` specifies `model`, `base_url`, `api_key_env`, and `temperature`. World generation supports overrides for `company`, `services`, `domain_model`, and `domain_tools`. Each operation uses its own entry if provided and uses `default` otherwise.
 
-```yaml
-models:
-  default:
-    model: <model-id>
-    base_url: <openai-compatible-endpoint>
-    api_key_env: GENERATION_API_KEY
-    temperature: 0.2
-  company:
-    model: <company-model-id>
-    base_url: <company-model-endpoint>
-    api_key_env: COMPANY_MODEL_API_KEY
-    temperature: 0.4
-```
+Set `api_key_env` to the name of the environment variable that holds the credential.
 
-Use environment-variable references for credentials. Save only sanitized settings.
+### `run`
+
+Set `run.until` to `services` to save the company and service plan, `domain-model` to add the verified schema, `domain-tools` to add the validated tool definitions, or `runtime` to add the verified tool catalog.
+
+Set `run.output` to a fresh destination or use the default `outputs/worlds/<world_id>/`. The CLI's `--output` takes precedence over the YAML. Relative paths resolve from the working directory. The manifest records the source file's SHA-256 digest under `input_hashes["world.yaml"]`.
 
 ## World bundle contracts
 
@@ -159,7 +113,7 @@ Structured generation defines the company, departments, roles, and business proc
 
 ### `domain_model.json`
 
-The generation LLM uses the business brief and any entity descriptions to propose fields and relationships. The result must include every entity named in `business.yaml`. When the list is omitted, infer entities from the brief. Stage 03 supplies the actual records, such as the customer ID on an order. `domain_model.json` defines AWF-owned entities. Provider-native initialization formats stay in `services.json`.
+The generation LLM uses the business brief and any entity descriptions to propose fields and relationships. The result must include every entity named in `business.entities`. When the list is omitted, infer entities from the brief. Stage 03 supplies the actual records, such as the customer ID on an order. `domain_model.json` defines AWF-owned entities. Provider-native initialization formats stay in `services.json`.
 
 ```json
 {
@@ -344,15 +298,24 @@ Use one hand-written `runtime/server.py` across worlds. MCP `tools/list` exposes
 
 ### CLI and Python SDK
 
-Generate into a fresh output directory. `--until services` saves the company and service plan. `--until domain-model` adds the verified domain schema. `--until domain-tools` adds validated business tool definitions. `--until runtime` adds the verified catalog. `load_world()` checks the manifest format, artifact hashes, and provider revision. Opening a session checks the approved tool schemas and requires only the runtime and installed provider.
+`load_world()` checks the manifest format, artifact hashes, and provider revision. Opening a session checks the approved tool schemas and requires only the runtime and installed provider.
 
 ```bash
 uv run awf providers list
 uv run awf apps list
 uv run awf apps inspect gmail --provider automationbench
-uv run awf generate-world --business configs/examples/logistics.yaml \
-  --providers configs/providers.yaml --config configs/generation.yaml \
-  --until runtime --output outputs/worlds/atlas_logistics
+uv run --locked --extra generation --extra automationbench awf generate-world \
+  --business configs/examples/logistics.yaml
+```
+
+To generate the logistics world with env0, install the `env0` extra and pass its example. [env0 example](../../configs/examples/logistics.env0.yaml)
+
+```bash
+uv run --locked --extra generation --extra env0 awf generate-world \
+  --business configs/examples/logistics.env0.yaml --output outputs/worlds/atlas_logistics_env0
+```
+
+```bash
 uv run --extra automationbench --extra runtime \
   python -m agent_world_foundry.runtime.server --world outputs/worlds/atlas_logistics
 ```
@@ -384,9 +347,7 @@ agent-world-foundry/
   pyproject.toml
   uv.lock
   configs/
-    providers.yaml
-    generation.yaml
-    examples/{logistics,retail}.yaml
+    examples/{logistics,logistics.env0,retail}.yaml
   src/agent_world_foundry/
     config.py
     models.py

@@ -103,19 +103,19 @@ Define and record an interpretable task signature using the family, relevant too
 
 ## 4. Interface and ownership
 
-Proposed interfaces; implement using existing models and conventions rather than new frameworks.
+The proposed task generator reads model settings from the `generation` section of the world YAML.
 
 ```python
 plans_path = generate_tasks(
     world_path="outputs/worlds/atlas_logistics",
-    config="configs/generation.yaml",
+    config="configs/examples/logistics.yaml",
     output_dir="outputs/task-plans/atlas_logistics-v1",
 )
 ```
 
 ```bash
 uv run awf generate-tasks --world outputs/worlds/atlas_logistics \
-  --config configs/generation.yaml --output outputs/task-plans/atlas_logistics-v1
+  --config configs/examples/logistics.yaml --output outputs/task-plans/atlas_logistics-v1
 uv run awf validate-tasks --world outputs/worlds/atlas_logistics \
   --plans outputs/task-plans/atlas_logistics-v1
 ```

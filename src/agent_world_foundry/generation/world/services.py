@@ -118,7 +118,7 @@ def discover_services(
         raise ValueError(
             f"Multiple apps match required application categories: "
             f"{', '.join(sorted(ambiguous_required))}. "
-            "Set explicit application mappings in providers.yaml."
+            "Set application_mapping entries in the world YAML."
         )
 
     preference_counts = [
@@ -134,7 +134,7 @@ def discover_services(
     if len(winners) != 1:
         names = ", ".join(sorted(catalog.provider.id for catalog in winners))
         raise ValueError(
-            f"Ambiguous provider selection ({names}). Set explicit application mappings in providers.yaml."
+            f"Ambiguous provider selection ({names}). Set application_mapping entries in the world YAML."
         )
 
     selected = winners[0]
@@ -146,7 +146,7 @@ def discover_services(
     if ambiguous:
         raise ValueError(
             f"Multiple apps on {selected.provider.id} match preferred application categories: "
-            f"{', '.join(ambiguous)}. Set explicit application mappings in providers.yaml."
+            f"{', '.join(ambiguous)}. Set application_mapping entries in the world YAML."
         )
     apps_by_category = {
         category: apps[0]
@@ -156,7 +156,7 @@ def discover_services(
     if not apps_by_category:
         raise ValueError(
             f"No unambiguous application categories are available on {selected.provider.id}. "
-            "Set explicit application mappings in providers.yaml."
+            "Set application_mapping entries in the world YAML."
         )
     warnings = [
         f"Preferred application category {category!r} is unavailable on {selected.provider.id}."
