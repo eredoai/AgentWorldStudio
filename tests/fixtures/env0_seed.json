@@ -1,0 +1,43 @@
+{
+  "gmail": {
+    "users": {
+      "dispatch": {
+        "user": {"id": "dispatch", "email": "dispatch@example.test", "displayName": "Atlas Dispatch"},
+        "threads": [{"id": "atlas-thread"}],
+        "messages": [
+          {
+            "id": "aa00000000000001",
+            "threadId": "atlas-thread",
+            "sender": "maya@example.test",
+            "to": "dispatch@example.test",
+            "subject": "Shipment ATL-17",
+            "body": "Can you confirm the delivery window?",
+            "internalDate": "2025-04-10T09:00:00"
+          }
+        ]
+      }
+    }
+  },
+  "slack": {
+    "workspaces": {
+      "workspace_001": {
+        "workspace": {"id": "workspace_001", "name": "Atlas Logistics", "team_id": "TATL00001"},
+        "users": [{"id": "UATL00001", "name": "Sam Lee", "email": "dispatch@example.test"}],
+        "channels": [
+          {"id": "CATL00001", "name": "dispatch", "creator_id": "UATL00001", "created_at": "2025-04-10T08:00:00"}
+        ],
+        "channel_members": [{"channel_id": "CATL00001", "user_id": "UATL00001"}],
+        "messages": [
+          {
+            "id": "atlas-slack-message",
+            "channel_id": "CATL00001",
+            "user_id": "UATL00001",
+            "ts": "1744276200.000001",
+            "text": "Shipment ATL-17 needs a delivery confirmation.",
+            "created_at": "2025-04-10T09:10:00"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-world-foundry"
+version = "0.1.0"
+description = "Build reusable, executable business worlds for agent evaluation."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic>=2.12.5,<3",
+    "pyyaml>=6.0.3,<7",
+]
+
+[project.optional-dependencies]
+automationbench = ["automation-bench"]
+generation = [
+    "httpx>=0.28,<1",
+    "jinja2>=3.1,<4",
+]
+dashboard = [
+    "jinja2>=3.1,<4",
+    "pandas>=2.2,<4",
+    "streamlit>=1.67.0",
+]
+runtime = [
+    "mcp==2.2.0",
+]
+env0 = [
+    "httpx>=0.28,<1",
+    "mock-gmail",
+    "mock-slack",
+    "uvicorn>=0.27,<1",
+]
+
+[project.scripts]
+awf = "agent_world_foundry.cli:main"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.5.1",
+    "pytest>=9,<10",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "provider: exercises a real application simulator",
+    "subprocess_provider: starts a real application simulator process",
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.uv.sources]
+automation-bench = { git = "https://github.com/zapier/AutomationBench.git", rev = "4a8e1061254004d9dac807054eed33fad7d1ff14" }
+mock-gmail = { git = "https://github.com/benchflow-ai/env0.git", subdirectory = "packages/environments/mock-gmail", rev = "a292cc5aae29b12a0779da895616175485a526af" }
+mock-slack = { git = "https://github.com/benchflow-ai/env0.git", subdirectory = "packages/environments/mock-slack", rev = "a292cc5aae29b12a0779da895616175485a526af" }

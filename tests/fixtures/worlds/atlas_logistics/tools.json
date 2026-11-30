@@ -1,0 +1,292 @@
+{
+  "tools": [
+    {
+      "id": "company_email.get",
+      "description": "Get a delivery request by its email ID.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "full",
+            "title": "Format"
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "title": "gmail_get_email_by_id",
+        "type": "object"
+      },
+      "source": "provider",
+      "service_id": "company_email",
+      "native_name": "gmail_get_email_by_id"
+    },
+    {
+      "id": "company_email.send",
+      "description": "Send an email from the simulated inbox.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "to": {
+            "title": "To",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "cc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cc"
+          },
+          "bcc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bcc"
+          },
+          "from_": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "From"
+          },
+          "from_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "From Name"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reply To"
+          },
+          "body_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "plain",
+            "title": "Body Type"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Signature"
+          },
+          "label_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label Ids"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "File"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ],
+        "title": "gmail_send_email",
+        "type": "object"
+      },
+      "source": "provider",
+      "service_id": "company_email",
+      "native_name": "gmail_send_email"
+    },
+    {
+      "id": "orders.get",
+      "description": "Get an order by its ID.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Arguments",
+        "type": "object"
+      },
+      "source": "domain",
+      "entity": "orders",
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "paid",
+              "shipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "Record",
+        "type": "object"
+      }
+    },
+    {
+      "id": "orders.update_note",
+      "description": "Update note on a record in orders by ID.",
+      "parameters": {
+        "$defs": {
+          "Changes": {
+            "additionalProperties": false,
+            "properties": {
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Note"
+              }
+            },
+            "required": [
+              "note"
+            ],
+            "title": "Changes",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "changes": {
+            "$ref": "#/$defs/Changes"
+          }
+        },
+        "required": [
+          "id",
+          "changes"
+        ],
+        "title": "Arguments",
+        "type": "object"
+      },
+      "source": "domain",
+      "entity": "orders",
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "id",
+          "note"
+        ],
+        "title": "Record",
+        "type": "object"
+      }
+    }
+  ]
+}

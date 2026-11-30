@@ -1,0 +1,11 @@
+providers:
+  env0:
+    enabled: true
+    config: {}
+application_mapping:
+  email:
+    provider: env0
+    app: gmail
+  team_messaging:
+    provider: env0
+    app: slack

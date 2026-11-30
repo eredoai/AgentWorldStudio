@@ -1,0 +1,25 @@
+{
+  "services": [
+    {
+      "id": "company_email",
+      "category": "email",
+      "provider": "automationbench",
+      "app": "gmail",
+      "purpose": "Confirm delivery windows with customers."
+    },
+    {
+      "id": "company_chat",
+      "category": "team_messaging",
+      "provider": "automationbench",
+      "app": "slack",
+      "purpose": "Coordinate shipments across dispatch."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "company_email",
+      "target": "company_chat",
+      "description": "Dispatch discusses delivery requests received by email."
+    }
+  ]
+}

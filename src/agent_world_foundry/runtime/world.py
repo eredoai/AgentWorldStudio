@@ -1,0 +1,113 @@
+"""Load immutable world bundles and verify their pinned runtime inputs."""
+
+import json
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from ..models import (
+    CompanySpec, DomainModel, JsonObject, ResolvedProviderConfig, ServicesSpec, ToolCatalog,
+    ValidationReport, WorldManifest,
+)
+from .domain_store import DomainRows
+from .domain_tools import parse_domain_tool_definitions
+from .session import WorldRuntime, WorldSession
+
+_REQUIRED_ARTIFACTS = {
+    "company.json", "domain_model.json", "domain_tools.jsonl", "services.json",
+    "provider_config.json", "tools.json", "validation_report.json",
+}
+
+
+def world_revision(hashes: dict[str, str]) -> str:
+    content = {name: digest for name, digest in hashes.items() if name != "validation_report.json"}
+    index = json.dumps(content, sort_keys=True, separators=(",", ":"))
+    return sha256(index.encode("utf-8")).hexdigest()
+
+
+class WorldDefinition:
+    """A saved world whose runtime sessions use the same approved catalog."""
+
+    def __init__(
+        self, manifest: WorldManifest, company: CompanySpec, runtime: WorldRuntime, catalog: ToolCatalog,
+    ) -> None:
+        self._manifest = manifest
+        self._company = company
+        self._runtime = runtime
+        self._catalog = catalog
+
+    @property
+    def manifest(self) -> WorldManifest:
+        return self._manifest.model_copy(deep=True)
+
+    @property
+    def company(self) -> CompanySpec:
+        return self._company.model_copy(deep=True)
+
+    def open_session(
+        self, *, domain_seed: DomainRows | None = None, provider_seed: JsonObject | None = None,
+    ) -> WorldSession:
+        return self._runtime.open_session(
+            self._catalog, domain_seed=domain_seed, provider_seed=provider_seed
+        )
+
+
+def load_world(path: str | Path) -> WorldDefinition:
+    """Read a world bundle and validate its manifest, file hashes, and provider revision."""
+    root = Path(path).resolve()
+    manifest = WorldManifest.model_validate_json((root / "manifest.json").read_bytes())
+    missing = _REQUIRED_ARTIFACTS - manifest.artifact_hashes.keys()
+    if missing:
+        raise ValueError(f"World bundle is missing runtime artifacts {sorted(missing)}")
+    if manifest.status in ("failed", "skipped"):
+        raise ValueError(f"World bundle has validation status {manifest.status!r}")
+    artifacts: dict[str, bytes] = {}
+    for name, digest in manifest.artifact_hashes.items():
+        artifact = (root / name).resolve()
+        if not artifact.is_relative_to(root):
+            raise ValueError(f"World artifact {name!r} resolves outside the bundle")
+        content = artifact.read_bytes()
+        if sha256(content).hexdigest() != digest:
+            raise ValueError(f"World artifact {name!r} does not match its manifest hash")
+        artifacts[name] = content
+    if world_revision(manifest.artifact_hashes) != manifest.world_revision:
+        raise ValueError("World revision does not match the manifest artifact hashes")
+    report = ValidationReport.model_validate_json(artifacts["validation_report.json"])
+    if report.status != manifest.status:
+        raise ValueError("Manifest status does not match validation_report.json")
+
+    company = CompanySpec.model_validate_json(artifacts["company.json"])
+    if company.company_id != manifest.world_id:
+        raise ValueError("World ID does not match the saved company ID")
+    config = ResolvedProviderConfig.model_validate_json(artifacts["provider_config.json"])
+    if manifest.provider_versions != {config.provider: config.version}:
+        raise ValueError("Manifest provider revision does not match provider_config.json")
+
+    runtime = WorldRuntime(
+        DomainModel.model_validate_json(artifacts["domain_model.json"]),
+        parse_domain_tool_definitions(artifacts["domain_tools.jsonl"]),
+        ServicesSpec.model_validate_json(artifacts["services.json"]),
+        config,
+        paginate_search=manifest.format_version >= 2,
+    )
+    catalog = ToolCatalog.model_validate_json(artifacts["tools.json"])
+    return WorldDefinition(manifest, company, runtime, catalog)
+
+
+def approve_world_permissions(path: str | Path, revision: str) -> WorldManifest:
+    """Record an explicit permission review for one immutable runtime revision."""
+    root = Path(path).resolve()
+    world = load_world(root)
+    manifest = world.manifest
+    if manifest.world_revision != revision:
+        raise ValueError("Reviewed revision does not match the current world revision")
+    if manifest.status != "passed":
+        raise ValueError("Permission review requires passed runtime validation")
+    with world.open_session():
+        manifest.reviewed_permissions_revision = manifest.world_revision
+    content = manifest.model_dump_json(indent=2, exclude_none=True) + "\n"
+    with NamedTemporaryFile(mode="w", dir=root, encoding="utf-8", delete_on_close=False) as file:
+        file.write(content)
+        file.close()
+        Path(file.name).replace(root / "manifest.json")
+    return manifest

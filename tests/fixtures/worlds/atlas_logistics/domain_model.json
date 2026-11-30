@@ -1,0 +1,15 @@
+{
+  "entities": {
+    "customers": {
+      "fields": {"name": {"type": "string", "required": true}}
+    },
+    "orders": {
+      "fields": {
+        "customer_id": {"type": "reference", "target": "customers", "required": true},
+        "status": {"type": "enum", "values": ["paid", "shipped"], "required": true},
+        "note": {"type": "string", "required": false}
+      }
+    }
+  },
+  "writable_fields": {"orders": ["note"]}
+}

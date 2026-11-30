@@ -1,0 +1,23 @@
+name: atlas_logistics
+industry: logistics
+description: A freight forwarder that handles shipments, billing, and support.
+business_activities: [shipment management, invoice management]
+entities:
+  - customers
+  - products
+  # Describe permitted edits alongside the entity. Entities are read-only by default.
+  - orders: >-
+      Each order belongs to one customer. Dispatchers may directly edit only
+      the delivery notes on an order.
+  - order_lines: Each line links an order to a product.
+policies:
+  - id: refund_approval
+    text: Obtain manager approval before promising a refund to a customer.
+applications:
+  required: [email, team_messaging]
+  preferred: [crm, spreadsheets]
+scale:
+  employees: 10
+  customers: 20
+  historical_days: 90
+  events: 20

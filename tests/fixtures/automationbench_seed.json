@@ -1,0 +1,40 @@
+{
+  "meta": {"current_time": "2025-04-10T09:30:00Z"},
+  "gmail": {
+    "messages": [
+      {
+        "id": "aa00000000000001",
+        "thread_id": "aa00000000000001",
+        "from_": "maya@example.test",
+        "to": ["dispatch@example.test"],
+        "subject": "Shipment ATL-17",
+        "body_plain": "Can you confirm the delivery window?",
+        "date": "2025-04-10T09:00:00Z"
+      }
+    ]
+  },
+  "slack": {
+    "channels": [{"id": "CATL00001", "name": "dispatch", "member_ids": ["UATL00001"]}],
+    "users": [{"id": "UATL00001", "name": "Sam Lee", "email": "dispatch@example.test"}],
+    "messages": [
+      {
+        "ts": "1744276200.000001",
+        "channel_id": "CATL00001",
+        "user_id": "UATL00001",
+        "text": "Shipment ATL-17 needs a delivery confirmation."
+      }
+    ]
+  },
+  "hubspot": {
+    "contacts": [
+      {
+        "id": "1000000017",
+        "email": "maya@example.test",
+        "firstname": "Maya",
+        "jobtitle": "Logistics Coordinator",
+        "created_at": "2025-04-10T08:30:00Z",
+        "updated_at": "2025-04-10T08:30:00Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+{"id":"orders.get","operation":"get","entity":"orders","read_fields":["id","status"]}
+{"id":"orders.update_note","operation":"update","entity":"orders","read_fields":["id","note"],"write_fields":["note"]}

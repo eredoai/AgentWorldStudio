@@ -1,0 +1,26 @@
+{
+  "company_id": "atlas_logistics",
+  "name": "Atlas Logistics",
+  "departments": [
+    {
+      "id": "dispatch",
+      "name": "Dispatch",
+      "roles": ["dispatcher"],
+      "responsibilities": ["Coordinate delivery windows"]
+    }
+  ],
+  "business_processes": [
+    {
+      "id": "shipment_coordination",
+      "departments": ["dispatch"],
+      "description": "Confirm delivery windows with customers."
+    }
+  ],
+  "policies": [
+    {
+      "id": "refund_approval",
+      "text": "Obtain manager approval before promising a refund to a customer."
+    }
+  ],
+  "scale": {"employees": 10, "customers": 20}
+}

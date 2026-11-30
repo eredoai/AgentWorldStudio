@@ -1,0 +1,28 @@
+{
+  "kind": "world",
+  "format_version": 1,
+  "world_id": "atlas_logistics",
+  "world_revision": "551163e6f6cd743150f803250164dc5a53fcdae99d695e57726a658e9c70837e",
+  "input_hashes": {},
+  "artifact_hashes": {
+    "company.json": "f5087469bb60c01c291f83260c6f674a0fd9f9bd66e286bc7c846bdf2c97aac9",
+    "domain_model.json": "5ed76e6b5a7b57f02d2986bde11d15f05e7b0c6bd6f1ec4b2eac05c905f48f8b",
+    "domain_tools.jsonl": "f9f55cd54a555f6553e647dcf8abf8e4d77d96c76fbfc6aced701c2cecede17c",
+    "provider_config.json": "3dfb2f2c28d7519fd4eb64319d3305299646a0934d5b57a2a2c2f5d19799e05c",
+    "services.json": "17b0ba2932906dd8ae5d1e2d2ff4a05178e39083666464c43a984330debbd17b",
+    "tools.json": "1e9a7b1dd79c3d9ba6fb521ceacc6d8314ffe277af9d746b25df4c00890ec64f",
+    "validation_report.json": "79de256ced12507f6f0c18335154a5a71700cd181553ff85277a34df1a179817"
+  },
+  "runtime_version": "0.1.0",
+  "provider_versions": {
+    "automationbench": "4a8e1061254004d9dac807054eed33fad7d1ff14"
+  },
+  "generator_version": "manual",
+  "model_versions": {},
+  "prompt_versions": {},
+  "generation": {
+    "seed": 42,
+    "models": {}
+  },
+  "status": "unverified"
+}
