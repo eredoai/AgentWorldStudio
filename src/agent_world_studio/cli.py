@@ -1,4 +1,4 @@
-"""Discover providers and generate business worlds."""
+"""Discover providers and generate worlds."""
 
 import argparse
 import asyncio
@@ -58,7 +58,7 @@ def _generate_world(args: argparse.Namespace) -> JsonValue:
 
     path = asyncio.run(
         generate_world(
-            config=args.business,
+            config=args.world,
             output_dir=args.output,
         )
     )
@@ -128,9 +128,7 @@ def main(argv: list[str] | None = None) -> None:
     generate = commands.add_parser(
         "generate-world", help="Generate a world through a checkpoint"
     )
-    generate.add_argument(
-        "--business", required=True, type=Path, help="World YAML file"
-    )
+    generate.add_argument("--world", required=True, type=Path, help="World YAML file")
     generate.add_argument(
         "--output", type=Path, help="New output directory (overrides run.output)"
     )

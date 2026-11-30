@@ -305,14 +305,14 @@ uv run agws providers list
 uv run agws apps list
 uv run agws apps inspect gmail --provider automationbench
 uv run --locked --extra generation --extra automationbench agws generate-world \
-  --business configs/examples/logistics.yaml
+  --world configs/examples/logistics.yaml
 ```
 
 To generate the logistics world with env0, install the `env0` extra and pass its example. [env0 example](../../configs/examples/logistics.env0.yaml)
 
 ```bash
 uv run --locked --extra generation --extra env0 agws generate-world \
-  --business configs/examples/logistics.env0.yaml --output outputs/worlds/atlas_logistics_env0
+  --world configs/examples/logistics.env0.yaml --output outputs/worlds/atlas_logistics_env0
 ```
 
 ```bash

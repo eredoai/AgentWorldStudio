@@ -54,7 +54,7 @@ scenarios:
 Set optional model overrides for `tasks`, `state`, and `verifiers` under `generation.models`. Document defaults for optional settings and report missing required provider or model credentials. Store the API key environment variable name and read the credential at runtime. Enable Data Designer only if Stage 03 accepts it. Report unsupported backend and model selections.
 
 ```bash
-uv run agws generate --business world.yaml \
+uv run agws generate --world world.yaml \
   --output outputs/bundles/atlas-logistics
 uv run agws validate --bundle outputs/bundles/atlas-logistics
 uv run agws inspect --bundle outputs/bundles/atlas-logistics

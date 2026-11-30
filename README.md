@@ -18,7 +18,7 @@ Set `generation.models.default.model` and `generation.models.default.base_url` f
 
 ```sh
 uv run --locked --extra generation --extra automationbench agws generate-world \
-  --business configs/examples/logistics.yaml
+  --world configs/examples/logistics.yaml
 ```
 
 The YAML sets the generation checkpoint in `run.until`. The Atlas Logistics example writes a runtime bundle to `outputs/worlds/atlas_logistics/`. Use `--output` with a fresh path to rerun generation. To inspect generated worlds, start the dashboard with `--root outputs`.
