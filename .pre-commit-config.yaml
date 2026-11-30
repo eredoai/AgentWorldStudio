@@ -6,3 +6,8 @@ repos:
         entry: uv run --locked ruff format --force-exclude --
         language: unsupported
         types_or: [python, pyi]
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked ruff check --force-exclude --
+        language: unsupported
+        types_or: [python, pyi]

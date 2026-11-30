@@ -2,7 +2,7 @@
 
 AgentWorldFoundry defines reusable business worlds for agent evaluation. See the [project specifications](docs/specs/README.md).
 
-## Set up formatting on commit
+## Set up checks on commit
 
 Run this once from the project root after cloning.
 
@@ -11,6 +11,13 @@ uv run --locked pre-commit install
 ```
 
 Ruff formats staged Python files during `git commit`. If Ruff rewrites a file, review the diff, stage the formatted file, and retry the commit.
+
+Ruff also checks for unused imports and undefined names. Use the same format and lint commands as [GitHub Actions](.github/workflows/python-checks.yml) to run those checks locally.
+
+```bash
+uv run --locked ruff format --check src tests
+uv run --locked ruff check src tests
+```
 
 ## Verify configuration and world artifacts
 

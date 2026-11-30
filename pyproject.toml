@@ -54,6 +54,9 @@ markers = [
 [tool.ruff]
 line-length = 88
 
+[tool.ruff.lint]
+select = ["F401", "F821"]
+
 [tool.uv.sources]
 automation-bench = { git = "https://github.com/zapier/AutomationBench.git", rev = "4a8e1061254004d9dac807054eed33fad7d1ff14" }
 mock-gmail = { git = "https://github.com/benchflow-ai/env0.git", subdirectory = "packages/environments/mock-gmail", rev = "a292cc5aae29b12a0779da895616175485a526af" }
